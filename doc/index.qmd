@@ -486,7 +486,7 @@ The 160 GHz top cell has no violations at `macro` level, and neither have the ge
 
 | Rules | Count | Cause |
 | :--- | :---: | :--- |
-| `Ant.e_Metal5`, `Ant.e_TopMetal1`, `Ant.e_TopMetal2` | 24 | large RF and supply metal, the Metal5 ground plane on `vss` included, connects to the gates of the detector transistors and the dummy devices |
+| `Ant.e_Metal5`, `Ant.e_TopMetal1`, `Ant.e_TopMetal2` | 24 | large RF and supply metal, the Metal5 ground plane on `vss` included, connects to the gates of the detector dummy transistors `MMdummy1` and `MMdummy2`, which tie directly to `vss` and `vdd` |
 | `Ant.f_TopVia2` | 8 | the same nets, TopVia2 to gate area |
 | `Ant.h` | 1 | the antenna diode built into the `schottky` PCell sits in NWell, a quirk of the device cell |
 
