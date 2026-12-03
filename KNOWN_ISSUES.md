@@ -6,7 +6,7 @@
 
 | Rule(s) | Count | Root cause |
 | --- | :---: | --- |
-| `Ant.e_Metal5`, `Ant.e_TopMetal1`, `Ant.e_TopMetal2` | 24 | Large RF/supply metal (incl. the M5 ground plane on `vss`) connects to the power-detector MOS gates (`MM1`–`MM4` and the `MMdummy*` devices, whose gates tie directly to `vdd`/`vss`), so the cumulative-metal-to-gate-area ratio exceeds 20000. |
+| `Ant.e_Metal5`, `Ant.e_TopMetal1`, `Ant.e_TopMetal2` | 24 | Large RF/supply metal (incl. the M5 ground plane on `vss`) connects to the gates of the power-detector dummy devices `MMdummy1` and `MMdummy2`, which tie directly to `vss`/`vdd` (the gates of `MM1`–`MM4` sit on `bias2` and `bb_int`), so the cumulative-metal-to-gate-area ratio exceeds 20000. |
 | `Ant.f_TopVia2` | 8 | Same nets as above. Cumulative TopVia2-to-gate-area ratio exceeds 500. |
 | `Ant.h` | 1 | The `schottky` PCell contains a built-in antenna diode placed in NWell, which the rule forbids (`dantenna in NWell not allowed`). Device-cell quirk, not a SPARX layout defect. |
 
