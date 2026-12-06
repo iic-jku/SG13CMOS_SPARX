@@ -275,6 +275,8 @@ An overview of the open-source design flow for SPARX is shown below. The flow co
 │  │  ├─ 📁 scripts/
 │  │  └─ 📁 stackups/
 │  └─ 📁 lvs/
+│     ├─ 📁 sparx160_top.klayout.lvs/
+│     ├─ 📁 sparx160_top.magic.lvs/
 │     ├─ 📁 sparx_powdet_sbd.klayout.lvs/
 │     └─ 📁 sparx_powdet_sbd.magic.lvs/
 ├─ .gitattributes
@@ -367,7 +369,7 @@ All targets live in the one `Makefile`, so every arrow is a direct `$(MAKE) <tar
 At the top level, `make all` runs five stages in this order:
 
 1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), and renders the top-level GDS (`render-gds`).
-2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its LVS and PEX. Then `klayout-drc` and `gdscheck-drc` (both `DRC_LEVEL=macro`) check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`. The figure already shows the LVS of the top cell (`klayout-lvs`, `magic-lvs`), which `make all` does not run yet: it follows once top-level LVS works, see [`ToDo.md`](ToDo.md).
+2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its LVS and PEX. Then `klayout-drc` and `gdscheck-drc` (both `DRC_LEVEL=macro`) check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
 3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`.
 4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 13 (BPF), 10 (WPD) and 6 (BLC).
 5. **Circuit simulation**: `sim-all` runs 22 of the 25 testbenches, all except the three transients of the passive LE models. With the power-detector design variants (`sim-powdet-variants`) and the post-layout runs of the receiver benches, these are 31 simulations.
@@ -452,10 +454,11 @@ At most 400 buttons are drawn at once, because each one is an X window, and what
 
 ### Build PDK
 
-Clones and installs the GDSFactory PDK add-on (`IHP-GDSFactory-Addon`):
+Clones and installs the GDSFactory PDK add-on (`IHP-GDSFactory-Addon`), its `main` branch or another one with `ADDON_BRANCH`:
 
 ```sh
 make build-pdk
+make build-pdk ADDON_BRANCH=lvsres
 ```
 
 ### Build SPARX Layout
@@ -628,6 +631,10 @@ make klayout-lvs CELL=sparx_powdet_sbd
 make magic-lvs
 make magic-lvs CELL=sparx_powdet_sbd
 ```
+
+**Top-level LVS** compares every top cell `sparx<FREQ>_top` against `schematic/xschem/sparx_top_lvs.sch`, whose netlists get the name of the cell. The branch-line couplers and the Wilkinson divider are one metal net at DC, so `six_port_gen.py` puts a TopMetal2 metal resistor `lvsres` (7.2 µm wide, 2 µm long) into each detector feed and into the RF and LO feeds, which gives every port its own net. The bandpass filter blocks DC, so the LO feed ends in a stub (`lo_bpf`). The EM structures keep the plain lines. The two `vdd` pads are separate nets on the chip, each supplies one detector pair, so they carry the labels `vdd1` (detectors 1 and 2) and `vdd2` (detectors 3 and 4).
+
+`lvsres` needs the IHP Open-PDK of iic-jku with [iic-jku/IHP-Open-PDK#81](https://github.com/iic-jku/IHP-Open-PDK/pull/81) and the GDSFactory add-on with `ihp.cells.lvsres` ([iic-jku/IHP-GDSFactory-Addon#16](https://github.com/iic-jku/IHP-GDSFactory-Addon/pull/16)). KLayout LVS of the top cell also needs [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83): without it the sealring joins all Schottky diodes into one device and every net of the chip into one (see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)).
 
 ### Build Xschem PEX Symbol
 
@@ -994,7 +1001,7 @@ To keep the runtime low while still covering most of the toolchain, the regressi
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
 - The layout is generated at a single frequency (160 GHz). No frequency sweep is run.
-- Top-level LVS is not run (work in progress).
+- Top-level LVS is not run: `hpretl/iic-osic-tools:latest` has no `lvsres` yet (see [`ToDo.md`](ToDo.md)).
 
 The following tools and flows are checked:
 

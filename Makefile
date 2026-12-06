@@ -35,6 +35,14 @@ endif
 # Override with: make <target> CELL=<cellname>
 CELL ?= $(TOP)
 
+# Schematic of the LVS netlists: every top cell sparx<FREQ>_top against sparx_top_lvs.sch (its lvsres widths do not
+# depend on the frequency), every other cell against the schematic of its own name
+LVS_SCH = $(if $(filter sparx%_top,$(CELL)),sparx_top_lvs,$(CELL))
+
+# Branch of the GDSFactory PDK add-on that build-pdk installs
+# Override with: make build-pdk ADDON_BRANCH=<branch>
+ADDON_BRANCH ?= main
+
 # PEX mode (1 = C-decoupled, 2 = C-coupled, 3 = full-RC)
 # Override with: make <target> EXT_MODE=<1|2|3>
 EXT_MODE ?= 3
@@ -229,9 +237,9 @@ open: ## Open the design files of this folder in the sak-open.py file browser (n
 
 
 # Build Targets
-build-pdk: ## Clone and install the GDSFactory PDK add-on (usage: make build-pdk)
+build-pdk: ## Clone and install the GDSFactory PDK add-on (usage: make build-pdk [ADDON_BRANCH=<branch>])
 	rm -rf IHP/
-	git clone --depth 1 -b main https://github.com/iic-jku/IHP-GDSFactory-Addon.git IHP
+	git clone --depth 1 -b $(ADDON_BRANCH) https://github.com/iic-jku/IHP-GDSFactory-Addon.git IHP
 	rm -rf .venv/
 	/usr/bin/python3 -m venv --system-site-packages .venv
 	. .venv/bin/activate && cd IHP && pip install .
@@ -310,9 +318,10 @@ klayout-lvs-netlist: ## Export CDL schematic netlist from Xschem for KLayout LVS
 		set lvs_ignore 1; \
 		set ev_precision $(EV_PRECISION); \
 		set netlist_dir $(NET_SCH_DIR); \
-		xschem set netlist_name [file tail [file rootname [xschem get current_name]]]_klayout.cdl; \
+		xschem set netlist_name $(CELL)_klayout.cdl; \
 		xschem netlist \
-	' $(XSCHEM_SCH_DIR)/$(CELL).sch
+	' $(XSCHEM_SCH_DIR)/$(LVS_SCH).sch
+	sed -i 's/^\.subckt $(LVS_SCH) /.subckt $(CELL) /' $(NET_SCH_DIR)/$(CELL)_klayout.cdl
 .PHONY: klayout-lvs-netlist
 
 klayout-lvs: ## Run KLayout LVS of the CELL cell (usage: make klayout-lvs [CELL=<cellname>])
@@ -332,9 +341,10 @@ magic-lvs-netlist: ## Export SPICE schematic netlist from Xschem for Magic + Net
 		set lvs_ignore 1; \
 		set ev_precision $(EV_PRECISION); \
 		set netlist_dir $(NET_SCH_DIR); \
-		xschem set netlist_name [file tail [file rootname [xschem get current_name]]]_magic.spice; \
+		xschem set netlist_name $(CELL)_magic.spice; \
 		xschem netlist \
-	' $(XSCHEM_SCH_DIR)/$(CELL).sch
+	' $(XSCHEM_SCH_DIR)/$(LVS_SCH).sch
+	sed -i 's/^\.subckt $(LVS_SCH) /.subckt $(CELL) /' $(NET_SCH_DIR)/$(CELL)_magic.spice
 .PHONY: magic-lvs-netlist
 
 magic-lvs: ## Run Magic + Netgen LVS of the CELL cell (usage: make magic-lvs [CELL=<cellname>])
@@ -611,6 +621,8 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 #	$(MAKE) klayout-verify
 	$(MAKE) klayout-drc
 	$(MAKE) gdscheck-drc
+	$(MAKE) klayout-lvs
+	$(MAKE) magic-lvs
 #	$(MAKE) magic-verify
 # The flows leave the Magic DRC out until MIM.e and MIM.i are settled upstream, make magic-drc still runs it
 #	$(MAKE) magic-drc

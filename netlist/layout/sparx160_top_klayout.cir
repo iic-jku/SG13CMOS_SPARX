@@ -1,0 +1,96 @@
+* Extracted by KLayout with SG13G2 LVS runset on : 06/12/2026 23:41
+
+.SUBCKT sparx160_top vdd1 vdd2 vlo vout1 vout2 vout3 vout4 vref1 vref2 vref3
++ vref4 vrf vss
+R$1 vss \$I1185626 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$2 \$I1185626 vrf lvsres layer=TopMetal2 R=0.00305555555556 L=2u W=7.2u
++ A=14.4p P=18.4u
+R$3 \$I1185626 \$I1185311 lvsres layer=TopMetal2 R=0.00305555555556 L=2u W=7.2u
++ A=14.4p P=18.4u
+R$4 \$I1185626 \$I1185310 lvsres layer=TopMetal2 R=0.00305555555556 L=2u W=7.2u
++ A=14.4p P=18.4u
+R$5 \$I1185626 \$I1185312 lvsres layer=TopMetal2 R=0.00305555555556 L=2u W=7.2u
++ A=14.4p P=18.4u
+R$6 \$I1185626 \$I1185313 lvsres layer=TopMetal2 R=0.00305555555556 L=2u W=7.2u
++ A=14.4p P=18.4u
+R$7 \$I1185625 vlo lvsres layer=TopMetal2 R=0.00305555555556 L=2u W=7.2u
++ A=14.4p P=18.4u
+R$8 vdd1 \$I1189081 vss rhigh w=0.5u l=2u ps=0u b=0 m=1
+R$9 vdd2 \$I1189086 vss rhigh w=0.5u l=2u ps=0u b=0 m=1
+R$10 vdd1 \$I1189091 vss rhigh w=0.5u l=2u ps=0u b=0 m=1
+R$11 vdd2 \$I1189096 vss rhigh w=0.5u l=2u ps=0u b=0 m=1
+C$12 vdd1 vss cap_cmim w=6.8u l=9u A=61.2p P=31.6u m=4
+C$14 vdd2 vss cap_cmim w=6.8u l=9u A=61.2p P=31.6u m=4
+R$20 \$I1189081 \$I1189079 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$21 \$I1189086 \$I1189084 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$22 \$I1189091 \$I1189089 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$23 \$I1189096 \$I1189094 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$24 \$I1189081 \$I1189080 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$25 \$I1189086 \$I1189085 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$26 \$I1189091 \$I1189090 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+R$27 \$I1189096 \$I1189095 vss rsil w=0.5u l=2.5u ps=0u b=0 m=1
+D$28 \$I1189079 \$I1189078 vss schottky_nbl1 m=1
+D$29 \$I1189080 \$I1189082 vss schottky_nbl1 m=1
+D$30 \$I1189084 \$I1189083 vss schottky_nbl1 m=1
+D$31 \$I1189085 \$I1189087 vss schottky_nbl1 m=1
+D$32 \$I1189089 \$I1189088 vss schottky_nbl1 m=1
+D$33 \$I1189090 \$I1189092 vss schottky_nbl1 m=1
+D$34 \$I1189094 \$I1189093 vss schottky_nbl1 m=1
+D$35 \$I1189095 \$I1189097 vss schottky_nbl1 m=1
+R$36 vout1 \$I1189082 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+R$37 \$I1189078 vref1 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+R$38 vout4 \$I1189087 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+R$39 \$I1189083 vref4 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+R$40 vout2 \$I1189092 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+R$41 \$I1189088 vref2 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+R$42 vout3 \$I1189097 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+R$43 \$I1189093 vref3 vss rppd w=0.5u l=1.5u ps=0u b=0 m=1
+M$44 vdd1 vdd1 vdd1 vdd1 sg13_lv_pmos L=0.13u W=20u AS=5.3p AD=5.3p PS=32.12u
++ PD=32.12u rfmode=0
+M$45 vdd1 \$I1189082 vout1 vdd1 sg13_lv_pmos L=0.13u W=100u AS=19p AD=19p
++ PS=107.6u PD=107.6u rfmode=0
+M$55 vdd1 \$I1189078 vref1 vdd1 sg13_lv_pmos L=0.13u W=10u AS=1.9p AD=1.9p
++ PS=10.76u PD=10.76u rfmode=0
+M$68 vdd2 vdd2 vdd2 vdd2 sg13_lv_pmos L=0.13u W=20u AS=5.3p AD=5.3p PS=32.12u
++ PD=32.12u rfmode=0
+M$69 vdd2 \$I1189087 vout4 vdd2 sg13_lv_pmos L=0.13u W=100u AS=19p AD=19p
++ PS=107.6u PD=107.6u rfmode=0
+M$79 vdd2 \$I1189083 vref4 vdd2 sg13_lv_pmos L=0.13u W=10u AS=1.9p AD=1.9p
++ PS=10.76u PD=10.76u rfmode=0
+M$93 vdd1 \$I1189092 vout2 vdd1 sg13_lv_pmos L=0.13u W=100u AS=19p AD=19p
++ PS=107.6u PD=107.6u rfmode=0
+M$103 vdd1 \$I1189088 vref2 vdd1 sg13_lv_pmos L=0.13u W=10u AS=1.9p AD=1.9p
++ PS=10.76u PD=10.76u rfmode=0
+M$117 vdd2 \$I1189097 vout3 vdd2 sg13_lv_pmos L=0.13u W=100u AS=19p AD=19p
++ PS=107.6u PD=107.6u rfmode=0
+M$127 vdd2 \$I1189093 vref3 vdd2 sg13_lv_pmos L=0.13u W=10u AS=1.9p AD=1.9p
++ PS=10.76u PD=10.76u rfmode=0
+M$140 vss vss vss vss sg13_lv_nmos L=0.13u W=20u AS=5.3p AD=5.3p PS=34.24u
++ PD=34.24u rfmode=0
+M$141 vss \$I1189082 vout1 vss sg13_lv_nmos L=0.13u W=50u AS=9.5p AD=9.5p
++ PS=57.6u PD=57.6u rfmode=0
+M$151 vss \$I1189078 vref1 vss sg13_lv_nmos L=0.13u W=5u AS=0.95p AD=0.95p
++ PS=5.76u PD=5.76u rfmode=0
+M$165 vss \$I1189087 vout4 vss sg13_lv_nmos L=0.13u W=50u AS=9.5p AD=9.5p
++ PS=57.6u PD=57.6u rfmode=0
+M$175 vss \$I1189083 vref4 vss sg13_lv_nmos L=0.13u W=5u AS=0.95p AD=0.95p
++ PS=5.76u PD=5.76u rfmode=0
+M$189 vss \$I1189092 vout2 vss sg13_lv_nmos L=0.13u W=50u AS=9.5p AD=9.5p
++ PS=57.6u PD=57.6u rfmode=0
+M$199 vss \$I1189088 vref2 vss sg13_lv_nmos L=0.13u W=5u AS=0.95p AD=0.95p
++ PS=5.76u PD=5.76u rfmode=0
+M$213 vss \$I1189097 vout3 vss sg13_lv_nmos L=0.13u W=50u AS=9.5p AD=9.5p
++ PS=57.6u PD=57.6u rfmode=0
+M$223 vss \$I1189093 vref3 vss sg13_lv_nmos L=0.13u W=5u AS=0.95p AD=0.95p
++ PS=5.76u PD=5.76u rfmode=0
+C$236 \$I1185312 \$I1189080 cap_cmim w=10u l=10u A=100p P=40u m=1
+C$237 \$I1185311 \$I1189085 cap_cmim w=10u l=10u A=100p P=40u m=1
+C$238 \$I1185310 \$I1189090 cap_cmim w=10u l=10u A=100p P=40u m=1
+C$239 \$I1185313 \$I1189095 cap_cmim w=10u l=10u A=100p P=40u m=1
+C$240 vdd1 vss cap_cmim w=10u l=10u A=100p P=40u m=56
+C$245 vdd2 vss cap_cmim w=10u l=10u A=100p P=40u m=56
+C$352 \$I1189081 vss cap_cmim w=10u l=10u A=100p P=40u m=30
+C$370 \$I1189086 vss cap_cmim w=10u l=10u A=100p P=40u m=30
+C$388 \$I1189091 vss cap_cmim w=10u l=10u A=100p P=40u m=30
+C$406 \$I1189096 vss cap_cmim w=10u l=10u A=100p P=40u m=30
+.ENDS sparx160_top
