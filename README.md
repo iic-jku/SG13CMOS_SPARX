@@ -458,7 +458,7 @@ Clones and installs the GDSFactory PDK add-on (`IHP-GDSFactory-Addon`), its `mai
 
 ```sh
 make build-pdk
-make build-pdk ADDON_BRANCH=lvsres
+make build-pdk ADDON_BRANCH=<branch>
 ```
 
 ### Build SPARX Layout
@@ -634,7 +634,7 @@ make magic-lvs CELL=sparx_powdet_sbd
 
 **Top-level LVS** compares every top cell `sparx<FREQ>_top` against `schematic/xschem/sparx_top_lvs.sch`, whose netlists get the name of the cell. The branch-line couplers and the Wilkinson divider are one metal net at DC, so `six_port_gen.py` puts a TopMetal2 metal resistor `lvsres` (7.2 µm wide, 2 µm long) into each detector feed and into the RF and LO feeds, which gives every port its own net. The bandpass filter blocks DC, so the LO feed ends in a stub (`lo_bpf`). The EM structures keep the plain lines. The two `vdd` pads are separate nets on the chip, each supplies one detector pair, so they carry the labels `vdd1` (detectors 1 and 2) and `vdd2` (detectors 3 and 4).
 
-`lvsres` needs the IHP Open-PDK of iic-jku with [iic-jku/IHP-Open-PDK#81](https://github.com/iic-jku/IHP-Open-PDK/pull/81) and the GDSFactory add-on with `ihp.cells.lvsres` ([iic-jku/IHP-GDSFactory-Addon#16](https://github.com/iic-jku/IHP-GDSFactory-Addon/pull/16)). KLayout LVS of the top cell also needs [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83): without it the sealring joins every net of the chip into one (see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)).
+`lvsres` needs the IHP Open-PDK of iic-jku with [iic-jku/IHP-Open-PDK#81](https://github.com/iic-jku/IHP-Open-PDK/pull/81), and KLayout LVS of the top cell also [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83): without it the sealring joins every net of the chip into one (see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)). Both are in its `dev` since 2026-12-07, so in the IIC-OSIC-TOOLS nightlies after that day, but not yet in `hpretl/iic-osic-tools:latest`. The add-on has `ihp.cells.lvsres` on its `main` since [iic-jku/IHP-GDSFactory-Addon#16](https://github.com/iic-jku/IHP-GDSFactory-Addon/pull/16).
 
 ### Build Xschem PEX Symbol
 
