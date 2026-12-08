@@ -11,21 +11,19 @@ SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
 } 1920 -220 0 0 0.4 0.4 {}
 T {The branch-line couplers and the Wilkinson divider are one metal net at DC (core).
 A TopMetal2 lvsres in each detector, RF and LO feed gives every port its own net.
-The bandpass filter blocks DC, so the LO feed ends in a stub (lo_bpf).} 560 -1640 0 0 0.4 0.4 {}
-N 1040 -1300 1040 -1240 {lab=rfin1}
-N 1040 -1180 1040 -900 {lab=core}
-N 1440 -1300 1440 -1240 {lab=rfin2}
-N 1440 -1180 1440 -900 {lab=core}
-N 1040 -900 1040 -620 {lab=core}
-N 1040 -560 1040 -500 {lab=rfin3}
-N 1440 -900 1440 -620 {lab=core}
-N 1440 -560 1440 -500 {lab=rfin4}
-N 1040 -900 1440 -900 {lab=core}
-N 1440 -900 1640 -900 {lab=core}
-N 1640 -900 1720 -900 {lab=core}
-N 1640 -900 1640 -820 {lab=core}
-N 1640 -760 1640 -720 {lab=vss}
-N 1720 -1000 1720 -900 {lab=core}
+The bandpass filter blocks DC, so the LO feed ends in a stub (lo_bpf).} 60 -180 0 0 0.4 0.4 {}
+N 1040 -1300 1040 -1240 {lab=#net1}
+N 1040 -1180 1040 -900 {lab=#net2}
+N 1440 -1300 1440 -1240 {lab=#net3}
+N 1440 -1180 1440 -900 {lab=#net2}
+N 1040 -900 1040 -620 {lab=#net2}
+N 1040 -560 1040 -500 {lab=#net4}
+N 1440 -900 1440 -620 {lab=#net2}
+N 1440 -560 1440 -500 {lab=#net5}
+N 1040 -900 1440 -900 {lab=#net2}
+N 1640 -900 1720 -900 {lab=#net2}
+N 1640 -800 1640 -760 {lab=vss}
+N 1720 -1000 1720 -900 {lab=#net2}
 N 1720 -1100 1720 -1060 {lab=vrf}
 N 1720 -1100 1880 -1100 {lab=vrf}
 N 1840 -1180 1880 -1180 {lab=vss}
@@ -56,6 +54,8 @@ N 1500 -420 1540 -420 {lab=vss}
 N 1540 -420 1540 -300 {lab=vss}
 N 1240 -420 1240 -300 {lab=vdd2}
 N 1100 -420 1240 -420 {lab=vdd2}
+N 1640 -900 1640 -860 {lab=#net2}
+N 1440 -900 1640 -900 {lab=#net2}
 C {title-3.sym} 0 0 0 0 {name=l4 author="Simon Dorrer" rev=1.0 lock=true}
 C {sparx_powdet_sbd.sym} 1040 -1380 1 1 {name=x1}
 C {sparx_powdet_sbd.sym} 1440 -1380 3 0 {name=x2}
@@ -103,7 +103,7 @@ spiceprefix=R
 layer=TopMetal2
 model=lvsres
 }
-C {sg13g2_pr/rsil.sym} 1640 -790 0 0 {name=R1
+C {sg13g2_pr/rsil.sym} 1640 -830 0 0 {name=R1
 w=0.5e-6
 l=2.5e-6
 model=rsil
@@ -113,7 +113,7 @@ spiceprefix=X
   mm_ok=1
 value="expr_eng(  ( 9.0e-6 / @w + 7.0 * ( @l ) / ( @w + 1.0e-8 ) ) / @m  )"
 }
-C {lab_pin.sym} 1640 -720 3 0 {name=p19 sig_type=std_logic lab=vss
+C {lab_pin.sym} 1640 -760 3 0 {name=p19 sig_type=std_logic lab=vss
 }
 C {lab_pin.sym} 760 -1000 3 1 {name=p10 sig_type=std_logic lab=lo_bpf
 }
