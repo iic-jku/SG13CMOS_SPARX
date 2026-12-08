@@ -275,7 +275,6 @@ An overview of the open-source design flow for SPARX is shown below. The flow co
 │  │  ├─ 📁 scripts/
 │  │  └─ 📁 stackups/
 │  └─ 📁 lvs/
-│     ├─ 📁 sparx160_top.klayout.lvs/
 │     ├─ 📁 sparx160_top.magic.lvs/
 │     ├─ 📁 sparx_powdet_sbd.klayout.lvs/
 │     └─ 📁 sparx_powdet_sbd.magic.lvs/
@@ -634,7 +633,7 @@ make magic-lvs CELL=sparx_powdet_sbd
 
 **Top-level LVS** compares every top cell `sparx<FREQ>_top` against `schematic/xschem/sparx_top_lvs.sch`, whose netlists get the name of the cell. The branch-line couplers and the Wilkinson divider are one metal net at DC, so `six_port_gen.py` puts a TopMetal2 metal resistor `lvsres` (7.2 µm wide, 2 µm long) into each detector feed and into the RF and LO feeds, which gives every port its own net. The bandpass filter blocks DC, so the LO feed ends in a stub (`lo_bpf`). The EM structures keep the plain lines. The two `vdd` pads are separate nets on the chip, each supplies one detector pair, so they carry the labels `vdd1` (detectors 1 and 2) and `vdd2` (detectors 3 and 4).
 
-`lvsres` needs the IHP Open-PDK of iic-jku with [iic-jku/IHP-Open-PDK#81](https://github.com/iic-jku/IHP-Open-PDK/pull/81), and KLayout LVS of the top cell also [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83): without it the sealring joins every net of the chip into one (see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)). Both are in its `dev` since 2026-12-07, so in the IIC-OSIC-TOOLS nightlies after that day, but not yet in `hpretl/iic-osic-tools:latest`. The add-on has `ihp.cells.lvsres` on its `main` since [iic-jku/IHP-GDSFactory-Addon#16](https://github.com/iic-jku/IHP-GDSFactory-Addon/pull/16).
+`lvsres` needs the IHP Open-PDK of iic-jku with [iic-jku/IHP-Open-PDK#81](https://github.com/iic-jku/IHP-Open-PDK/pull/81). The generator places it in every layout, so `build-layout` needs the PDK as well, not only the LVS. KLayout LVS of the top cell also needs [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83): without it the sealring joins the supplies and all detector outputs into one net (see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)). Both come with the IIC-OSIC-TOOLS image from `2026.12` on, the tag this repository requires, and with its nightlies from 2026-12-08 on. The add-on has `ihp.cells.lvsres` on its `main` since [iic-jku/IHP-GDSFactory-Addon#16](https://github.com/iic-jku/IHP-GDSFactory-Addon/pull/16).
 
 ### Build Xschem PEX Symbol
 
@@ -987,7 +986,7 @@ make regression
 
 The default `regression` is run manually and as part of the IIC-OSIC-TOOLS release regression tests ([`_tests/22`](https://github.com/iic-jku/IIC-OSIC-TOOLS/tree/next_release/_tests/22)), which validate each IIC-OSIC-TOOLS release against real designs.
 
-By default (`FULL_REGRESSION=0`), `regression` reuses the committed WPD Palace results and does not re-run the slow full-wave EM solve. The `regression-full` target is the full variant: it runs everything `regression` does **plus** the WPD AWS Palace EM solve (`sim-wpd-em`), so the copy, snp2le, and Xschem steps run on freshly generated EM data. Internally, `regression-full` just calls `regression` with `FULL_REGRESSION=1`, so `make regression-full` and `make regression FULL_REGRESSION=1` are equivalent.
+By default (`FULL_REGRESSION=0`), `regression` reuses the committed WPD Palace results and does not re-run the slow full-wave EM solve. The `regression-full` target is the full variant: it runs everything `regression` does **plus** the KLayout LVS of the top cell (`klayout-lvs`) and the WPD AWS Palace EM solve (`sim-wpd-em`), so the copy, snp2le, and Xschem steps run on freshly generated EM data. Internally, `regression-full` just calls `regression` with `FULL_REGRESSION=1`, so `make regression-full` and `make regression FULL_REGRESSION=1` are equivalent.
 
 ```sh
 make regression-full
@@ -997,11 +996,11 @@ This project's own continuous integration runs the full variant: the [`regressio
 
 To keep the runtime low while still covering most of the toolchain, the regression makes the following trade-offs:
 
-- Only the small `sparx_powdet_sbd` power-detector cell is verified, not the full six-port top cell. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic + Netgen LVS and Magic PEX are run, the Magic DRC is not. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
+- Only the small `sparx_powdet_sbd` power-detector cell is fully verified. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic + Netgen LVS and Magic PEX are run, the Magic DRC is not. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
+- The six-port top cell `sparx160_top` gets LVS only, against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes about 6 minutes and 5 GB of memory, so only `regression-full` runs it.
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
 - The layout is generated at a single frequency (160 GHz). No frequency sweep is run.
-- Top-level LVS is not run: `hpretl/iic-osic-tools:latest` has no `lvsres` yet (see [`ToDo.md`](ToDo.md)).
 
 The following tools and flows are checked:
 
@@ -1013,6 +1012,8 @@ The following tools and flows are checked:
 | Xschem netlisting, KLayout DRC, KLayout LVS, KLayout PEX | `klayout-verify CELL=sparx_powdet_sbd` |
 | gdscheck DRC (`sak-drc.sh -g`) | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
 | Xschem netlisting, Magic + Netgen LVS, Magic PEX | `magic-verify CELL=sparx_powdet_sbd` |
+| Xschem netlisting, Magic + Netgen LVS of the top cell with `lvsres` | `magic-lvs` (`CELL=sparx160_top`) |
+| Xschem netlisting, KLayout LVS of the top cell with `lvsres` | `klayout-lvs` (`CELL=sparx160_top`, `regression-full` only) |
 | GDSFactory + gds2palace meshing + AWS Palace EM solve | `sim-wpd-em` (`regression-full` only) |
 | S-parameter result copy (raw + de-embedded) | `copy-sparam SPARAM=sparx160_wpd` |
 | snp2le (raw S-parameter to lumped element, SPICE + Spectre) | `snp2le SNP=.../sparx160_wpd.s3p ...` |

@@ -61,7 +61,7 @@ make regression                                  # tool/flow smoke test, reuses 
 ## CI
 
 - `.github/workflows/license-check.yml` runs `reuse lint` on pushes and pull requests to `main`.
-- `.github/workflows/regression.yml` runs `make regression-full` (the regression plus the WPD Palace solve) at the repo root inside `hpretl/iic-osic-tools:latest`, on every push to `main` and on manual dispatch. It is a tool/flow smoke test, not sign-off. "Regression" in `README.md` lists what it covers.
+- `.github/workflows/regression.yml` runs `make regression-full` (the regression plus the KLayout LVS of the top cell and the WPD Palace solve) at the repo root inside `hpretl/iic-osic-tools:latest`, on every push to `main` and on manual dispatch. It is a tool/flow smoke test, not sign-off. "Regression" in `README.md` lists what it covers.
 - `.github/workflows/quarto-publish.yml` renders `doc/` and publishes it to `gh-pages` on every push to `main`.
 
 ## Design conventions
@@ -85,7 +85,8 @@ make regression                                  # tool/flow smoke test, reuses 
 - After `make clean`, `make regression` fails at `copy-sparam` until the WPD Palace result is restored or regenerated with `make sim-wpd-em`. The seven-port core result only comes back with `make sparx-core`.
 - `make snp2le` without `LE_OUT=` writes to `netlist/spice/sparx_bpf_le.spice`, whatever `SNP` is. Pass `LE_OUT=<path>`, or `LE_OUT=` (empty) for a name derived from the input.
 - `make release` defaults to `VERSION=2.0.0` and overwrites the committed `release/v.2.0.0/`. Never run it without an explicit new `VERSION`.
-- `make klayout-drc-regular` reports antenna violations that IHP waived for the tapeout (`KNOWN_ISSUES.md`). Top-level LVS needs `lvsres` in the PDK and the add-on, which `hpretl/iic-osic-tools:latest` does not have yet (`ToDo.md`), so the regression verifies only `sparx_powdet_sbd`.
+- `make klayout-drc-regular` reports antenna violations that IHP waived for the tapeout (`KNOWN_ISSUES.md`).
+- `build-layout` places the `lvsres` through the add-on, so every layout build needs the PDK `lvsres` (iic-jku/IHP-Open-PDK#81), not only the LVS, and the KLayout LVS of the top cell also needs iic-jku/IHP-Open-PDK#83. Both come with the image from `2026.12` on (nightlies from 2026-12-08 on). On older images `build-top` stops at the first `lvsres`. `regression` runs the Magic LVS of the top cell, `regression-full` also its KLayout LVS (about 6 minutes and 5 GB).
 - KLayout is the sign-off DRC. Magic reports `MIM.e` and `MIM.i`, and gdscheck reports `nSDB.e` on the `schottky` PCell (`KNOWN_ISSUES.md`), so until the upstream fixes are in the image the flows leave the Magic DRC out, its lines are commented out in `magic-verify` and `make all`, and `gdscheck-drc` stops `make all`. Fix such a report upstream, not with make's `-` prefix in a flow. Keep `-f` patterns for Magic away from the top cell: `sak-drc.sh` refuses one that matches it, because Magic would check an empty cell. `DRC_JOBS=<n>` caps the KLayout processes and sets the gdscheck threads.
 - `palace -np $(NP)` uses `NP=4` by default. Open MPI counts physical cores and aborts with "not enough slots" on smaller hosts: lower `NP` or set `OMPI_MCA_hwloc_base_use_hwthreads_as_cpus=1` as `regression.yml` does.
 - An ngspice RF port (`portnum`) keeps its `z0` in series in every analysis, `op`, `ac` and `tran` included. It is the source resistance of the bench, and a resistor in front of it moves the `sp` reference plane and doubles the source impedance.

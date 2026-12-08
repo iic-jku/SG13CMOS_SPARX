@@ -22,7 +22,7 @@
 
 ## KLayout LVS of the Top Cell
 
-With the KLayout LVS deck of the IHP Open-PDK before iic-jku `dev` `0d6e4fac` (2026-12-07), `klayout-lvs` of `sparx160_top` extracts `vdd1`, `vdd2`, `vss`, `vrf` and all detector outputs as one net. The deck takes the substrate region of a `schottky_nbl1` from the extent of every p-tap ring around it, the sealring included, so the substrate terminal of each diode spans the whole die and joins every net with a contact to the substrate. Without the sealring, or with the fix [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83) (merged as `0d6e4fac`, in the nightlies after 2026-12-07), the top cell extracts as drawn and matches `sparx_top_lvs.sch`. Magic + Netgen LVS is not affected.
+With the KLayout LVS deck of the IHP Open-PDK before iic-jku `dev` `0d6e4fac` (2026-12-07), `klayout-lvs` of `sparx160_top` extracts `vdd1`, `vdd2`, `vss` and all detector outputs as one net. The deck takes the substrate region of a `schottky_nbl1` from the extent of every p-tap ring around it, the sealring included, so the substrate terminal of each diode spans the whole die and joins every net with a contact to the substrate. Without the sealring, or with the fix [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83) (merged as `0d6e4fac`, in IIC-OSIC-TOOLS from `2026.12` and the nightlies from 2026-12-08 on), the top cell extracts as drawn and matches `sparx_top_lvs.sch`. Magic + Netgen LVS is not affected.
 
 ## ngspice KLU
 
