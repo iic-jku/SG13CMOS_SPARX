@@ -582,13 +582,13 @@ make gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1
 ```
 
 > [!NOTE]
-> KLayout is the sign-off DRC. Magic and gdscheck give a second and a third opinion, and on `sparx160_top` only KLayout passes at `macro` level. See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the full breakdown:
+> KLayout is the sign-off DRC. Magic and gdscheck give a second and a third opinion, and on `sparx160_top` KLayout and gdscheck pass at `macro` level, Magic does not. See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the full breakdown:
 >
 > - `make klayout-drc` (`macro` level) is clean. `make klayout-drc-regular` reports antenna violations that were waived by IHP for the tapeout.
-> - `make gdscheck-drc` reports `nSDB.e` on the contact of IHP's `schottky` PCell, which the KLayout deck leaves out of the rule. `make gdscheck-drc-regular` also reports the antenna rules.
+> - `make gdscheck-drc` is clean (gdscheck 0.2.2). `make gdscheck-drc-regular` reports the antenna rules.
 > - `make magic-drc` reports `MIM.e` and `MIM.i`. KLayout reports no `MIM.e`, and `MIM.i` is in no KLayout deck.
 >
-> A flow stops on a violation of any engine it calls, so the flows leave the Magic DRC out until `MIM.e` and `MIM.i` are settled upstream: its lines are commented out in `magic-verify` and in `make all`, and `magic-drc` still runs it on its own. gdscheck stays in, so until `nSDB.e` is fixed it stops `make all` at `sparx_powdet_sbd`. To continue meanwhile, run the later steps directly. Upstream calls gdscheck experimental, so a clean gdscheck run is no sign-off on its own.
+> A flow stops on a violation of any engine it calls, so the flows leave the Magic DRC out until `MIM.e` and `MIM.i` are settled upstream: its lines are commented out in `magic-verify` and in `make all`, and `magic-drc` still runs it on its own. Upstream calls gdscheck experimental, so a clean gdscheck run is no sign-off on its own.
 
 ### Export Schematic Netlist for LVS
 
