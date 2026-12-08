@@ -369,7 +369,7 @@ All targets live in the one `Makefile`, so every arrow is a direct `$(MAKE) <tar
 At the top level, `make all` runs five stages in this order:
 
 1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), and renders the top-level GDS (`render-gds`).
-2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its LVS and PEX. Then `klayout-drc` and `gdscheck-drc` (both `DRC_LEVEL=macro`) check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
+2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its Magic DRC, LVS and PEX. Then `klayout-drc`, `gdscheck-drc` (both `DRC_LEVEL=macro`) and `magic-drc` check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
 3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`.
 4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 13 (BPF), 10 (WPD) and 6 (BLC).
 5. **Circuit simulation**: `sim-all` runs 22 of the 25 testbenches, all except the three transients of the passive LE models. With the power-detector design variants (`sim-powdet-variants`) and the post-layout runs of the receiver benches, these are 31 simulations.
@@ -582,13 +582,13 @@ make gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1
 ```
 
 > [!NOTE]
-> KLayout is the sign-off DRC. Magic and gdscheck give a second and a third opinion, and on `sparx160_top` KLayout and gdscheck pass at `macro` level, Magic does not. See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the full breakdown:
+> KLayout is the sign-off DRC. Magic and gdscheck give a second and a third opinion, and on `sparx160_top` all three pass, KLayout and gdscheck at `macro` level. See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the full breakdown:
 >
 > - `make klayout-drc` (`macro` level) is clean. `make klayout-drc-regular` reports antenna violations that were waived by IHP for the tapeout.
 > - `make gdscheck-drc` is clean (gdscheck 0.2.2). `make gdscheck-drc-regular` reports the antenna rules.
-> - `make magic-drc` reports `MIM.e` and `MIM.i`. KLayout reports no `MIM.e`, and `MIM.i` is in no KLayout deck.
+> - `make magic-drc` is clean with the Magic deck of IHP-Open-PDK `a869c003` or later, which IIC-OSIC-TOOLS `2026.12` carries. Older decks report `MIM.i`.
 >
-> A flow stops on a violation of any engine it calls, so the flows leave the Magic DRC out until `MIM.e` and `MIM.i` are settled upstream: its lines are commented out in `magic-verify` and in `make all`, and `magic-drc` still runs it on its own. Upstream calls gdscheck experimental, so a clean gdscheck run is no sign-off on its own.
+> A flow stops on a violation of any engine it calls, and `make all` runs all three. Upstream calls gdscheck experimental, so a clean gdscheck run is no sign-off on its own.
 
 ### Export Schematic Netlist for LVS
 
@@ -734,7 +734,7 @@ make magic-pex CELL=sparx_powdet_sbd EXT_MODE=3 THRESHOLD=5000 MINRES=500 MINDEL
 
 ### Verify a Specific Cell
 
-Runs DRC, LVS, and PEX with KLayout and LVS and PEX with Magic for a specific cell (e.g. `sparx_powdet_sbd`):
+Runs DRC, LVS, and PEX with KLayout and with Magic for a specific cell (e.g. `sparx_powdet_sbd`):
 
 ```sh
 make klayout-verify CELL=sparx_powdet_sbd
@@ -743,7 +743,7 @@ make magic-verify CELL=sparx_powdet_sbd
 
 ### Verify Top Cell
 
-Runs DRC, LVS, and PEX with KLayout and LVS and PEX with Magic for the top cell:
+Runs DRC, LVS, and PEX with KLayout and with Magic for the top cell:
 
 ```sh
 make klayout-verify
@@ -995,7 +995,7 @@ This project's own continuous integration runs the full variant: the [`regressio
 
 To keep the runtime low while still covering most of the toolchain, the regression makes the following trade-offs:
 
-- Only the small `sparx_powdet_sbd` power-detector cell is fully verified. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic + Netgen LVS and Magic PEX are run, the Magic DRC is not. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
+- Only the small `sparx_powdet_sbd` power-detector cell is fully verified. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic DRC, Magic + Netgen LVS, and Magic PEX are run. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
 - The six-port top cell `sparx160_top` gets LVS only, against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes about 6 minutes and 5 GB of memory, so only `regression-full` runs it.
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
@@ -1010,7 +1010,7 @@ The following tools and flows are checked:
 | `sak-render.py` (GDS-to-image rendering) | `render-gds` (via `build-top`) |
 | Xschem netlisting, KLayout DRC, KLayout LVS, KLayout PEX | `klayout-verify CELL=sparx_powdet_sbd` |
 | gdscheck DRC (`sak-drc.sh -g`) | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
-| Xschem netlisting, Magic + Netgen LVS, Magic PEX | `magic-verify CELL=sparx_powdet_sbd` |
+| Xschem netlisting, Magic DRC, Magic + Netgen LVS, Magic PEX | `magic-verify CELL=sparx_powdet_sbd` |
 | Xschem netlisting, Magic + Netgen LVS of the top cell with `lvsres` | `magic-lvs` (`CELL=sparx160_top`) |
 | Xschem netlisting, KLayout LVS of the top cell with `lvsres` | `klayout-lvs` (`CELL=sparx160_top`, `regression-full` only) |
 | GDSFactory + gds2palace meshing + AWS Palace EM solve | `sim-wpd-em` (`regression-full` only) |

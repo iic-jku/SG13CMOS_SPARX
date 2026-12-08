@@ -417,9 +417,8 @@ klayout-verify: ## Verify CELL cell with KLayout (usage: make klayout-verify [CE
 	$(MAKE) klayout-pex CELL=$(CELL)
 .PHONY: klayout-verify
 
-magic-verify: ## Verify CELL cell with Magic, LVS and PEX (usage: make magic-verify [CELL=<cellname>])
-# The flows leave the Magic DRC out until MIM.e and MIM.i are settled upstream, make magic-drc still runs it
-#	$(MAKE) magic-drc CELL=$(CELL)
+magic-verify: ## Verify CELL cell with Magic DRC, Netgen LVS and Magic PEX (usage: make magic-verify [CELL=<cellname>])
+	$(MAKE) magic-drc CELL=$(CELL)
 	$(MAKE) magic-lvs CELL=$(CELL)
 	$(MAKE) magic-pex CELL=$(CELL)
 .PHONY: magic-verify
@@ -625,11 +624,10 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 #	$(MAKE) klayout-verify
 	$(MAKE) klayout-drc
 	$(MAKE) gdscheck-drc
+	$(MAKE) magic-drc
 	$(MAKE) klayout-lvs
 	$(MAKE) magic-lvs
 #	$(MAKE) magic-verify
-# The flows leave the Magic DRC out until MIM.e and MIM.i are settled upstream, make magic-drc still runs it
-#	$(MAKE) magic-drc
 # 	EM simulation of the passive RF structures (BPF, WPD, BLC)
 	$(MAKE) sim-bpf-em
 	$(MAKE) sim-wpd-em
@@ -683,7 +681,7 @@ regression: ## Regression test target for IIC-OSIC-TOOLS (usage: make regression
 	$(MAKE) klayout-verify CELL=$(POWDET)
 # 	gdscheck DRC of rule decks the power-detector cell passes, so that a broken gdscheck fails the regression.
 	$(MAKE) gdscheck-drc CELL=$(POWDET) GDSCHECK_DECKS=cont,via1
-# 	Magic + Netgen LVS and Magic PEX of the power-detector cell.
+# 	Magic DRC, Magic + Netgen LVS and Magic PEX of the power-detector cell.
 	$(MAKE) magic-verify CELL=$(POWDET)
 # 	Magic + Netgen LVS of the top cell against sparx_top_lvs.sch.
 	$(MAKE) magic-lvs
