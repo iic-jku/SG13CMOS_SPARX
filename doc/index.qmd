@@ -492,7 +492,7 @@ The 160 GHz top cell has no violations at `macro` level, and neither have the ge
 
 : Antenna violations at `regular` level, waived for the tapeout. {#tbl-antenna tbl-colwidths="[35,10,55]"}
 
-Neither of the other two engines is a sign-off, and both pass the 160 GHz top cell. gdscheck 0.2.2 is clean at `macro` level, and its `main` suite reports 24 items of the antenna rules of @tbl-antenna. Magic is clean with the deck of IHP-Open-PDK `a869c003` or later, which IIC-OSIC-TOOLS `2026.12` carries. Older decks report `MIM.i` for `Via4` within 0.81 µm of a MIM capacitor, a rule the layout rules dropped in Rev. 0.2, and Magic before 8.3.704 also reported `MIM.e` on plain MIM capacitors.
+Neither of the other two engines is a sign-off, and both pass the 160 GHz top cell. gdscheck is clean at `macro` level, and its `main` suite reports 24 items of the antenna rules of @tbl-antenna. Magic is clean.
 
 ## LVS
 
@@ -794,7 +794,6 @@ The measurement plan probes the LO and RF pads with a wafer prober and bonds the
 # Known Issues and Limitations {#sec-issues}
 
 - **Antenna rules.** `klayout-drc-regular` reports the 33 antenna violations IHP waived for the tapeout, see @tbl-antenna.
-- **Magic DRC** needs the deck of IHP-Open-PDK `a869c003` or later, which IIC-OSIC-TOOLS `2026.12` carries. With an older deck Magic reports `MIM.i`, and `magic-verify` and `make all` stop there ([`KNOWN_ISSUES.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/KNOWN_ISSUES.md)).
 - **ngspice KLU.** With `.options klu`, ngspice-47 aborts the post-layout transient of the detector, so the ngspice detector benches use the default Sparse solver ([`KNOWN_ISSUES.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/KNOWN_ISSUES.md)).
 - **Author label.** Every generated layout carries the label "SPARX 160", whatever its frequency, because the label is a fixed image, `scripts/assets/D_Kellerer.png`, placed as a committed GDS.
 - **BPF.** The closed-form models reach their limits on the meanders and coupled lines of the hairpin filter: the 160 GHz filter loses 10 dB and matches only to -6.2 dB, in the LO path. It is the block with the most to gain from optimization.

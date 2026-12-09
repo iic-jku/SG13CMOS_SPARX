@@ -12,11 +12,7 @@
 
 ## gdscheck DRC
 
-`make gdscheck-drc` (`macro` level, suite `core`) is clean with gdscheck 0.2.2, the version in IIC-OSIC-TOOLS from `2026.11` on. `make gdscheck-drc-regular` (suite `main`) reports 8 `Ant.e`, 8 `Ant.f` and 8 `Ant.h` on `sparx160_top`, the rules of the table above. gdscheck 0.2.0 also reported `nSDB.e` on the contact of the `schottky` PCell ([gdscheck issue 53](https://github.com/aesc-silicon/gdscheck/issues/53)).
-
-## Magic DRC
-
-`make magic-drc` is clean with the Magic deck of the IHP Open-PDK from iic-jku `dev` `a869c003` (2026-12-07) on, in IIC-OSIC-TOOLS from `2026.12` on. Older decks report `MIM.i` for `Via4` within 0.81 µm of a MIM capacitor, 38 items on `sparx160_top` and 9 on `sparx_powdet_sbd`, and `magic-verify` and `make all` stop there. The layout rules dropped `MIM.i` in Rev. 0.2, and the KLayout deck has no such check. [iic-jku/IHP-Open-PDK#87](https://github.com/iic-jku/IHP-Open-PDK/pull/87) removes it (merged as `a869c003`), upstream it is still open as [IHP-Open-PDK issue 1342](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1342) and [pull request 1416](https://github.com/IHP-GmbH/IHP-Open-PDK/pull/1416). Magic before 8.3.704 also reported `MIM.e` on plain MIM capacitors, 976 items on `sparx160_top` and 244 on `sparx_powdet_sbd`. IIC-OSIC-TOOLS `2026.11` already ships Magic 8.3.706. KLayout reports no `MIM.e`, also at `regular` level.
+`make gdscheck-drc` (`macro` level, suite `core`) is clean. `make gdscheck-drc-regular` (suite `main`) reports 8 `Ant.e`, 8 `Ant.f` and 8 `Ant.h` on `sparx160_top`, the rules of the table above.
 
 ## ngspice KLU
 

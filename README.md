@@ -585,8 +585,8 @@ make gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1
 > KLayout is the sign-off DRC. Magic and gdscheck give a second and a third opinion, and on `sparx160_top` all three pass, KLayout and gdscheck at `macro` level. See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the full breakdown:
 >
 > - `make klayout-drc` (`macro` level) is clean. `make klayout-drc-regular` reports antenna violations that were waived by IHP for the tapeout.
-> - `make gdscheck-drc` is clean (gdscheck 0.2.2). `make gdscheck-drc-regular` reports the antenna rules.
-> - `make magic-drc` is clean with the Magic deck of IHP-Open-PDK `a869c003` or later, which IIC-OSIC-TOOLS `2026.12` carries. Older decks report `MIM.i`.
+> - `make gdscheck-drc` is clean. `make gdscheck-drc-regular` reports the antenna rules.
+> - `make magic-drc` is clean.
 >
 > A flow stops on a violation of any engine it calls, and `make all` runs all three. Upstream calls gdscheck experimental, so a clean gdscheck run is no sign-off on its own.
 
