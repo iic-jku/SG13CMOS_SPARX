@@ -35,6 +35,14 @@ endif
 # Override with: make <target> CELL=<cellname>
 CELL ?= $(TOP)
 
+# Schematic of the LVS netlists: every top cell sparx<FREQ>_top against sparx_top_lvs.sch (its lvsres widths do not
+# depend on the frequency), every other cell against the schematic of its own name
+LVS_SCH = $(if $(filter sparx%_top,$(CELL)),sparx_top_lvs,$(CELL))
+
+# Branch of the GDSFactory PDK add-on that build-pdk installs
+# Override with: make build-pdk ADDON_BRANCH=<branch>
+ADDON_BRANCH ?= main
+
 # PEX mode (1 = C-decoupled, 2 = C-coupled, 3 = full-RC)
 # Override with: make <target> EXT_MODE=<1|2|3>
 EXT_MODE ?= 3
@@ -183,7 +191,7 @@ PALACE_SCRIPTS_DIR		:= $(PDK_ROOT)/$(PDK)/libs.tech/palace/scripts
 
 # Help Target
 help: ## Show this help message
-	@echo 'Usage: make <target> [CELL=<cellname>] [EXT_MODE=<1|2|3>] [CTHRESH=<fF>] [THRESHOLD=<mOhm>] [MINRES=<mOhm>] [MINDELAY=<ps>] [DRC_LEVEL=<precheck|macro|regular>] [GDSCHECK_SUITE=<suite>|GDSCHECK_DECKS=<decks>] [DRC_JOBS=<n>] [PEX_MERGED_PINS="<pin> ..."] [KPEX_REDUCE=<none|floating|ticer>] [PEX_SUB_NET=<net>] [EV_PRECISION=<digits>] [FREQ=<GHz>] [START_FREQ=<GHz>] [STOP_FREQ=<GHz>] [STEP_FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1] [TB=<testbenchname>] [SCRIPT=<scriptname>] [WITH_CORE=0|1] [VERSION=<version>] [OPEN_ARGS=<options>]'
+	@echo 'Usage: make <target> [CELL=<cellname>] [EXT_MODE=<1|2|3>] [CTHRESH=<fF>] [THRESHOLD=<mOhm>] [MINRES=<mOhm>] [MINDELAY=<ps>] [DRC_LEVEL=<precheck|macro|regular>] [GDSCHECK_SUITE=<suite>|GDSCHECK_DECKS=<decks>] [DRC_JOBS=<n>] [PEX_MERGED_PINS="<pin> ..."] [KPEX_REDUCE=<none|floating|ticer>] [PEX_SUB_NET=<net>] [EV_PRECISION=<digits>] [FREQ=<GHz>] [START_FREQ=<GHz>] [STOP_FREQ=<GHz>] [STEP_FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1] [TB=<testbenchname>] [SCRIPT=<scriptname>] [WITH_CORE=0|1] [VERSION=<version>] [OPEN_ARGS=<options>] [ADDON_BRANCH=<branch>]'
 	@echo ''
 	@echo 'Available targets:'
 	@grep -E '^[a-zA-Z0-9_.-]+:.*## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-20s %s\n", $$1, $$2}'
@@ -212,7 +220,8 @@ help: ## Show this help message
 	@echo 'EM sim: solves the structures written by build-layout to $(EM_LAY_DIR), so run build-layout first.'
 	@echo 'EM sim: NP=<procs> Z0=<Ohms> SIGNAL_CROSS_SECTION=<metal> GROUND_CROSS_SECTION=<metal> are the port settings of the solve.'
 	@echo 'view-em-sim: FILE_NAME=<name_with_extension>. copy-sparam: SPARAM=<em_run_name>. release: VERSION=<version>.'
-	@echo 'regression is the fast tool/flow smoke test (committed EM result). regression-full also runs the WPD AWS Palace EM solve.'
+	@echo 'regression is the fast tool/flow smoke test (committed EM result, Magic LVS of the top cell). regression-full also runs the KLayout LVS of the top cell and the WPD AWS Palace EM solve.'
+	@echo 'ADDON_BRANCH defaults to main. Selects the branch of the GDSFactory PDK add-on that build-pdk installs.'
 	@echo 'WITH_CORE defaults to 0. Set to 1 to run sparx-core (seven-port core EM, long runtime) inside all, before sim-all.'
 	@echo 'VERSION defaults to $(VERSION). Used by the release target.'
 	@echo 'OPEN_ARGS passes extra options to sak-open.py for the open target (e.g. --all).'
@@ -229,9 +238,9 @@ open: ## Open the design files of this folder in the sak-open.py file browser (n
 
 
 # Build Targets
-build-pdk: ## Clone and install the GDSFactory PDK add-on (usage: make build-pdk)
+build-pdk: ## Clone and install the GDSFactory PDK add-on (usage: make build-pdk [ADDON_BRANCH=<branch>])
 	rm -rf IHP/
-	git clone --depth 1 -b main https://github.com/iic-jku/IHP-GDSFactory-Addon.git IHP
+	git clone --depth 1 -b $(ADDON_BRANCH) https://github.com/iic-jku/IHP-GDSFactory-Addon.git IHP
 	rm -rf .venv/
 	/usr/bin/python3 -m venv --system-site-packages .venv
 	. .venv/bin/activate && cd IHP && pip install .
@@ -310,9 +319,10 @@ klayout-lvs-netlist: ## Export CDL schematic netlist from Xschem for KLayout LVS
 		set lvs_ignore 1; \
 		set ev_precision $(EV_PRECISION); \
 		set netlist_dir $(NET_SCH_DIR); \
-		xschem set netlist_name [file tail [file rootname [xschem get current_name]]]_klayout.cdl; \
+		xschem set netlist_name $(CELL)_klayout.cdl; \
 		xschem netlist \
-	' $(XSCHEM_SCH_DIR)/$(CELL).sch
+	' $(XSCHEM_SCH_DIR)/$(LVS_SCH).sch
+	sed -i 's/^\.subckt $(LVS_SCH) /.subckt $(CELL) /' $(NET_SCH_DIR)/$(CELL)_klayout.cdl
 .PHONY: klayout-lvs-netlist
 
 klayout-lvs: ## Run KLayout LVS of the CELL cell (usage: make klayout-lvs [CELL=<cellname>])
@@ -321,6 +331,9 @@ klayout-lvs: ## Run KLayout LVS of the CELL cell (usage: make klayout-lvs [CELL=
 	mkdir -p $(NET_LAY_DIR)
 	sak-lvs.sh -d -k -w $(LVS_RPT_DIR) -s $(NET_SCH_DIR)/$(CELL)_klayout.cdl -l $(LAY_DIR)/$(CELL).gds -c $(CELL)
 	mv $(LVS_RPT_DIR)/$(CELL).klayout.lvs/$(CELL)_extracted.cir $(NET_LAY_DIR)/$(CELL)_klayout.cir
+# 	The report of a top cell (263 MB for sparx160_top) is over the GitHub file limit, so it is kept gzipped (9 MB).
+# 	KLayout opens the .lvsdb.gz directly.
+	$(if $(filter sparx%_top,$(CELL)),gzip -9 -n -f $(LVS_RPT_DIR)/$(CELL).klayout.lvs/$(CELL).lvsdb)
 .PHONY: klayout-lvs
 
 magic-lvs-netlist: ## Export SPICE schematic netlist from Xschem for Magic + Netgen LVS (usage: make magic-lvs-netlist [CELL=<cellname>] [EV_PRECISION=<digits>])
@@ -332,9 +345,10 @@ magic-lvs-netlist: ## Export SPICE schematic netlist from Xschem for Magic + Net
 		set lvs_ignore 1; \
 		set ev_precision $(EV_PRECISION); \
 		set netlist_dir $(NET_SCH_DIR); \
-		xschem set netlist_name [file tail [file rootname [xschem get current_name]]]_magic.spice; \
+		xschem set netlist_name $(CELL)_magic.spice; \
 		xschem netlist \
-	' $(XSCHEM_SCH_DIR)/$(CELL).sch
+	' $(XSCHEM_SCH_DIR)/$(LVS_SCH).sch
+	sed -i 's/^\.subckt $(LVS_SCH) /.subckt $(CELL) /' $(NET_SCH_DIR)/$(CELL)_magic.spice
 .PHONY: magic-lvs-netlist
 
 magic-lvs: ## Run Magic + Netgen LVS of the CELL cell (usage: make magic-lvs [CELL=<cellname>])
@@ -611,6 +625,8 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 #	$(MAKE) klayout-verify
 	$(MAKE) klayout-drc
 	$(MAKE) gdscheck-drc
+	$(MAKE) klayout-lvs
+	$(MAKE) magic-lvs
 #	$(MAKE) magic-verify
 # The flows leave the Magic DRC out until MIM.e and MIM.i are settled upstream, make magic-drc still runs it
 #	$(MAKE) magic-drc
@@ -653,9 +669,9 @@ release: ## Copy the gds, netlist files and chip renders to the release folder (
 
 
 # Regression Targets
-# FULL_REGRESSION toggles the WPD AWS Palace EM solve inside `regression`:
-# - 0 (default) reuses the committed EM result
-# - 1 runs sim-wpd-em first.
+# FULL_REGRESSION toggles the two slow steps inside `regression`:
+# - 0 (default) leaves out the KLayout LVS of the top cell and reuses the committed EM result
+# - 1 runs the KLayout LVS of the top cell and sim-wpd-em.
 # The regression-full target sets it to 1.
 # Override with: make regression FULL_REGRESSION=1
 FULL_REGRESSION ?= 0
@@ -669,6 +685,10 @@ regression: ## Regression test target for IIC-OSIC-TOOLS (usage: make regression
 	$(MAKE) gdscheck-drc CELL=$(POWDET) GDSCHECK_DECKS=cont,via1
 # 	Magic + Netgen LVS and Magic PEX of the power-detector cell.
 	$(MAKE) magic-verify CELL=$(POWDET)
+# 	Magic + Netgen LVS of the top cell against sparx_top_lvs.sch.
+	$(MAKE) magic-lvs
+# 	Optional KLayout LVS of the top cell (minutes and several GB), run only when FULL_REGRESSION=1 (regression-full).
+	$(if $(filter 1,$(FULL_REGRESSION)),$(MAKE) klayout-lvs)
 # 	Optional AWS Palace EM solve (WPD), run only when FULL_REGRESSION=1 (regression-full).
 	$(if $(filter 1,$(FULL_REGRESSION)),$(MAKE) sim-wpd-em)
 # 	Copy the raw and de-embedded S-parameter results (WPD): the fresh sim-wpd-em output when

@@ -275,6 +275,8 @@ An overview of the open-source design flow for SPARX is shown below. The flow co
 │  │  ├─ 📁 scripts/
 │  │  └─ 📁 stackups/
 │  └─ 📁 lvs/
+│     ├─ 📁 sparx160_top.klayout.lvs/
+│     ├─ 📁 sparx160_top.magic.lvs/
 │     ├─ 📁 sparx_powdet_sbd.klayout.lvs/
 │     └─ 📁 sparx_powdet_sbd.magic.lvs/
 ├─ .gitattributes
@@ -367,7 +369,7 @@ All targets live in the one `Makefile`, so every arrow is a direct `$(MAKE) <tar
 At the top level, `make all` runs five stages in this order:
 
 1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), and renders the top-level GDS (`render-gds`).
-2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its LVS and PEX. Then `klayout-drc` and `gdscheck-drc` (both `DRC_LEVEL=macro`) check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`. The figure already shows the LVS of the top cell (`klayout-lvs`, `magic-lvs`), which `make all` does not run yet: it follows once top-level LVS works, see [`ToDo.md`](ToDo.md).
+2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its LVS and PEX. Then `klayout-drc` and `gdscheck-drc` (both `DRC_LEVEL=macro`) check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
 3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`.
 4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 13 (BPF), 10 (WPD) and 6 (BLC).
 5. **Circuit simulation**: `sim-all` runs 22 of the 25 testbenches, all except the three transients of the passive LE models. With the power-detector design variants (`sim-powdet-variants`) and the post-layout runs of the receiver benches, these are 31 simulations.
@@ -452,10 +454,11 @@ At most 400 buttons are drawn at once, because each one is an X window, and what
 
 ### Build PDK
 
-Clones and installs the GDSFactory PDK add-on (`IHP-GDSFactory-Addon`):
+Clones and installs the GDSFactory PDK add-on (`IHP-GDSFactory-Addon`), its `main` branch or another one with `ADDON_BRANCH`:
 
 ```sh
 make build-pdk
+make build-pdk ADDON_BRANCH=<branch>
 ```
 
 ### Build SPARX Layout
@@ -613,7 +616,7 @@ make magic-lvs-netlist EV_PRECISION=5
 
 ### Layout Versus Schematic (LVS)
 
-Exports the schematic netlist from Xschem, then runs LVS. Compares the GDS layout in `layout/` against the schematic netlist in `netlist/schematic/`. Both flows use `sak-lvs.sh` and write their reports into per-cell run folders: `verification/lvs/<CELL>.magic.lvs/` (Magic + Netgen) and `verification/lvs/<CELL>.klayout.lvs/` (KLayout, `.lvsdb`). The run folders are wiped at the start of each run, so they always reflect the latest run only. The extracted layout netlist is moved to `netlist/layout/`.
+Exports the schematic netlist from Xschem, then runs LVS. Compares the GDS layout in `layout/` against the schematic netlist in `netlist/schematic/`. Both flows use `sak-lvs.sh` and write their reports into per-cell run folders: `verification/lvs/<CELL>.magic.lvs/` (Magic + Netgen) and `verification/lvs/<CELL>.klayout.lvs/` (KLayout, `.lvsdb`, for a top cell gzipped to `.lvsdb.gz`, 9 MB instead of 263 MB, which KLayout opens directly). The run folders are wiped at the start of each run, so they always reflect the latest run only. The extracted layout netlist is moved to `netlist/layout/`.
 
 **KLayout LVS** uses `sak-lvs.sh` (KLayout mode `-k`), which wraps `run_lvs.py` from the IHP Open-PDK:
 
@@ -628,6 +631,8 @@ make klayout-lvs CELL=sparx_powdet_sbd
 make magic-lvs
 make magic-lvs CELL=sparx_powdet_sbd
 ```
+
+**Top-level LVS** compares every top cell `sparx<FREQ>_top` against `schematic/xschem/sparx_top_lvs.sch`, whose netlists get the name of the cell. The branch-line couplers and the Wilkinson divider are one metal net at DC, so `six_port_gen.py` draws each detector feed and the RF and LO feeds with the add-on cell `ihp.cells.straight_lvsres`, a line with a TopMetal2 metal resistor `lvsres` (7.2 µm wide, 2 µm long) in its middle, which gives every port its own net. The bandpass filter blocks DC, so the LO feed ends in a stub (`lo_bpf`). The EM structures keep the plain lines. The two `vdd` pads are separate nets on the chip, each supplies one detector pair, so they carry the labels `vdd1` (detectors 1 and 2) and `vdd2` (detectors 3 and 4).
 
 ### Build Xschem PEX Symbol
 
@@ -980,7 +985,7 @@ make regression
 
 The default `regression` is run manually and as part of the IIC-OSIC-TOOLS release regression tests ([`_tests/22`](https://github.com/iic-jku/IIC-OSIC-TOOLS/tree/next_release/_tests/22)), which validate each IIC-OSIC-TOOLS release against real designs.
 
-By default (`FULL_REGRESSION=0`), `regression` reuses the committed WPD Palace results and does not re-run the slow full-wave EM solve. The `regression-full` target is the full variant: it runs everything `regression` does **plus** the WPD AWS Palace EM solve (`sim-wpd-em`), so the copy, snp2le, and Xschem steps run on freshly generated EM data. Internally, `regression-full` just calls `regression` with `FULL_REGRESSION=1`, so `make regression-full` and `make regression FULL_REGRESSION=1` are equivalent.
+By default (`FULL_REGRESSION=0`), `regression` reuses the committed WPD Palace results and does not re-run the slow full-wave EM solve. The `regression-full` target is the full variant: it runs everything `regression` does **plus** the KLayout LVS of the top cell (`klayout-lvs`) and the WPD AWS Palace EM solve (`sim-wpd-em`), so the copy, snp2le, and Xschem steps run on freshly generated EM data. Internally, `regression-full` just calls `regression` with `FULL_REGRESSION=1`, so `make regression-full` and `make regression FULL_REGRESSION=1` are equivalent.
 
 ```sh
 make regression-full
@@ -990,11 +995,11 @@ This project's own continuous integration runs the full variant: the [`regressio
 
 To keep the runtime low while still covering most of the toolchain, the regression makes the following trade-offs:
 
-- Only the small `sparx_powdet_sbd` power-detector cell is verified, not the full six-port top cell. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic + Netgen LVS and Magic PEX are run, the Magic DRC is not. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
+- Only the small `sparx_powdet_sbd` power-detector cell is fully verified. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic + Netgen LVS and Magic PEX are run, the Magic DRC is not. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
+- The six-port top cell `sparx160_top` gets LVS only, against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes about 6 minutes and 5 GB of memory, so only `regression-full` runs it.
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
 - The layout is generated at a single frequency (160 GHz). No frequency sweep is run.
-- Top-level LVS is not run (work in progress).
 
 The following tools and flows are checked:
 
@@ -1006,6 +1011,8 @@ The following tools and flows are checked:
 | Xschem netlisting, KLayout DRC, KLayout LVS, KLayout PEX | `klayout-verify CELL=sparx_powdet_sbd` |
 | gdscheck DRC (`sak-drc.sh -g`) | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
 | Xschem netlisting, Magic + Netgen LVS, Magic PEX | `magic-verify CELL=sparx_powdet_sbd` |
+| Xschem netlisting, Magic + Netgen LVS of the top cell with `lvsres` | `magic-lvs` (`CELL=sparx160_top`) |
+| Xschem netlisting, KLayout LVS of the top cell with `lvsres` | `klayout-lvs` (`CELL=sparx160_top`, `regression-full` only) |
 | GDSFactory + gds2palace meshing + AWS Palace EM solve | `sim-wpd-em` (`regression-full` only) |
 | S-parameter result copy (raw + de-embedded) | `copy-sparam SPARAM=sparx160_wpd` |
 | snp2le (raw S-parameter to lumped element, SPICE + Spectre) | `snp2le SNP=.../sparx160_wpd.s3p ...` |

@@ -197,6 +197,7 @@ NOFILL_SIDE_OFFSET = 12.5  # side nofill centering offset ((110 - 85) / 2)
 RFIN_GAP = 40  # gap between BLC port and PD rfin
 RFIN_PD = 18.4 # part of the connection that is part of the PD
 PROBE_PD_GAP = 5  # gap between PD edge and probe edge
+LVSRES_LENGTH = 2  # TopMetal2 lvsres in the RF, LO and detector feeds for top-level LVS (the fixed length of IHP-GmbH/IHP-Open-PDK#1121)
 SEALRING_MARGIN = 50  # margin around circuit for sealring
 
 # Six-port network geometry
@@ -2436,6 +2437,29 @@ port7.ymin = via_m1_m5_ref.ymin
 
 # end Six-Port em
 
+# Top-level LVS: the couplers and the divider are one metal net at DC. An lvsres in each detector feed, here and in
+# the RF and LO feeds below, gives every port its own net. The EM copy above keeps the plain lines.
+def split_for_lvs(line_ref, blc_port, **connect_args):
+    """Replace a detector feed line of the chip by one of the same length and width with an lvsres in it."""
+    width = line_ref.ports["e1"].width
+    del c.insts[line_ref]
+    split_ref = c.add_ref(
+        ihp.cells.straight_lvsres(
+            length=rfin_gap - RFIN_PD,
+            cross_section=signal_cross_section,
+            width=width,
+            lvsres_length=LVSRES_LENGTH,
+        )
+    )
+    split_ref.connect("e1", blc_port, **connect_args)
+    return split_ref
+
+
+rfin_connection_pd1 = split_for_lvs(rfin_connection_pd1, blc_1_ref.ports["e2"])
+rfin_connection_pd2 = split_for_lvs(rfin_connection_pd2, blc_1_ref.ports["e3"], allow_width_mismatch=True)
+rfin_connection_pd3 = split_for_lvs(rfin_connection_pd3, blc_2_ref.ports["e3"], allow_width_mismatch=True)
+rfin_connection_pd4 = split_for_lvs(rfin_connection_pd4, blc_2_ref.ports["e2"], allow_width_mismatch=True)
+
 r_termination_ref = c.add_ref(r_termination)
 r_termination_ref.connect("e1", via_m1_tm2_ref.ports["bottom"], allow_width_mismatch=True, allow_layer_mismatch=True)
 
@@ -2452,20 +2476,9 @@ c.add_ref(
 ).center = connection_r_termination_vss_ref.center
 
 
-connection_bpf_pad = c.add_ref(
-    ihp.cells.straight(
-        length=round(CONNECTION_LEN_BPF_PAD, 2),  # scales with frequency
-        cross_section=signal_cross_section,
-        width=ihp.cells.waveguides._calculate_width_from_Z0(
-            Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
-        ),
-    )
-)
-connection_bpf_pad.connect("e1", bandpass_filter.ports["e2"], allow_width_mismatch=True)
-
 connection_blc_pad_2 = c.add_ref(
-    ihp.cells.straight(
-        round(
+    ihp.cells.straight_lvsres(
+        length=round(
             CONNECTION_LEN_BLC_PAD + CONNECTION_LEN_BLC_EXTRA - ihp.cells.waveguides._calculate_width_from_Z0(
                 Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
             ), 2
@@ -2474,6 +2487,7 @@ connection_blc_pad_2 = c.add_ref(
         width=ihp.cells.waveguides._calculate_width_from_Z0(
             Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
         ),
+        lvsres_length=LVSRES_LENGTH,
     )
 )
 connection_blc_pad_2.connect("e1", connection_blc_pad_1.ports["e2"])
@@ -2499,12 +2513,13 @@ c.add_ref(
 c.add_ports(probe_right.ports, prefix="probe_right_")
 
 connection_bpf_pad = c.add_ref(
-    ihp.cells.straight(
+    ihp.cells.straight_lvsres(
         length=round(CONNECTION_LEN_BPF_PAD, 2),  # scales with frequency
         cross_section=signal_cross_section,
         width=ihp.cells.waveguides._calculate_width_from_Z0(
             Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
         ),
+        lvsres_length=LVSRES_LENGTH,
     )
 )
 connection_bpf_pad.connect("e1", bandpass_filter.ports["e2"], allow_width_mismatch=True)
@@ -3176,7 +3191,8 @@ PROBE_SIGNAL_SIZE_TOP_BOTTOM = c.ports["probe_top_e1"].width  # size of the prob
 add_pad_pin(c = c, port_name="probe_top_e1", pad_name="vref1", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e2", pad_name="vout1", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e3", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
-add_pad_pin(c = c, port_name="probe_top_e4", pad_name="vdd", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
+# the two vdd pads are separate nets on the chip, each supplies one detector pair, so they carry their own names
+add_pad_pin(c = c, port_name="probe_top_e4", pad_name="vdd1", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e5", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e6", pad_name="vout2", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e7", pad_name="vref2", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
@@ -3185,7 +3201,7 @@ add_pad_pin(c = c, port_name="probe_top_e7", pad_name="vref2", pad_length=PROBE_
 add_pad_pin(c = c, port_name="probe_bottom_e1", pad_name="vref4", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e2", pad_name="vout4", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e3", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
-add_pad_pin(c = c, port_name="probe_bottom_e4", pad_name="vdd", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
+add_pad_pin(c = c, port_name="probe_bottom_e4", pad_name="vdd2", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e5", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e6", pad_name="vout3", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e7", pad_name="vref3", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
