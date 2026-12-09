@@ -461,7 +461,7 @@ Every number of this section is traced to its testbench, data file and field, wi
 
 ## DRC
 
-All three flows use `sak-drc.sh` and write per-cell run folders, `verification/drc/<CELL>.klayout.drc/` and `verification/drc/<CELL>.gdscheck.drc/` with a `.lyrdb` report and `verification/drc/<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set and the gdscheck suite, while Magic always runs the full rule set of its tech file. `DRC_JOBS` caps the KLayout processes and sets the gdscheck threads. KLayout is the sign-off deck, Magic and gdscheck give a second and a third opinion. `make all` runs KLayout and gdscheck on the power detector and the top cell, at `macro` level, and leaves the Magic DRC out.
+All three flows use `sak-drc.sh` and write per-cell run folders, `verification/drc/<CELL>.klayout.drc/` and `verification/drc/<CELL>.gdscheck.drc/` with a `.lyrdb` report and `verification/drc/<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set and the gdscheck suite, while Magic always runs the full rule set of its tech file. `DRC_JOBS` caps the KLayout processes and sets the gdscheck threads. KLayout is the sign-off deck, Magic and gdscheck give a second and a third opinion. `make all` runs all three on the power detector and the top cell, KLayout and gdscheck at `macro` level.
 
 | Check | `precheck` | `macro` (default) | `regular` |
 | :--- | :---: | :---: | :---: |
@@ -492,7 +492,7 @@ The 160 GHz top cell has no violations at `macro` level, and neither have the ge
 
 : Antenna violations at `regular` level, waived for the tapeout. {#tbl-antenna tbl-colwidths="[35,10,55]"}
 
-The other two engines report more on the 160 GHz top cell, and neither is a sign-off. gdscheck 0.2.0 reports 8 `nSDB.e` at `macro` level, all on the contact of the `schottky` PCell, because it checks `nSD.block` against every contact, where the KLayout deck leaves that device out of the rule. Its `main` suite adds 24 items of the antenna rules of @tbl-antenna. Magic reports 976 `MIM.e` and 38 `MIM.i`. KLayout reports no `MIM.e` at `regular` level, and `MIM.i` is in no KLayout deck. A flow stops on a violation of any engine it calls, so the flows leave the Magic DRC out until `MIM.e` and `MIM.i` are settled upstream, and gdscheck stops `make all` until `nSDB.e` is fixed.
+Neither of the other two engines is a sign-off, and both pass the 160 GHz top cell. gdscheck is clean at `macro` level, and its `main` suite reports 24 items of the antenna rules of @tbl-antenna. Magic is clean.
 
 ## LVS
 
@@ -794,7 +794,6 @@ The measurement plan probes the LO and RF pads with a wafer prober and bonds the
 # Known Issues and Limitations {#sec-issues}
 
 - **Antenna rules.** `klayout-drc-regular` reports the 33 antenna violations IHP waived for the tapeout, see @tbl-antenna.
-- **Magic and gdscheck DRC.** Magic reports `MIM.e` and `MIM.i`, and gdscheck 0.2.0 `nSDB.e` on the `schottky` PCell, while the KLayout deck passes the layout at `macro` level, so the flows leave the Magic DRC out and gdscheck stops `make all` until these are fixed upstream ([`KNOWN_ISSUES.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/KNOWN_ISSUES.md)).
 - **ngspice KLU.** With `.options klu`, ngspice-47 aborts the post-layout transient of the detector, so the ngspice detector benches use the default Sparse solver ([`KNOWN_ISSUES.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/KNOWN_ISSUES.md)).
 - **Author label.** Every generated layout carries the label "SPARX 160", whatever its frequency, because the label is a fixed image, `scripts/assets/D_Kellerer.png`, placed as a committed GDS.
 - **BPF.** The closed-form models reach their limits on the meanders and coupled lines of the hairpin filter: the 160 GHz filter loses 10 dB and matches only to -6.2 dB, in the LO path. It is the block with the most to gain from optimization.

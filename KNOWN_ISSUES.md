@@ -12,13 +12,7 @@
 
 ## gdscheck DRC
 
-`make gdscheck-drc` (`macro` level, suite `core`) is not clean with gdscheck 0.2.0, while `make klayout-drc` is. It reports 8 `nSDB.e` on `sparx160_top` and 2 on `sparx_powdet_sbd`, all on the contact of the `schottky` PCell, which draws `nSD.block` over `Cont` as part of the device. gdscheck checks `nSD.block` against every contact, while the KLayout deck leaves this device out of the rule, so the report is false and has to be fixed in gdscheck ([gdscheck issue 53](https://github.com/aesc-silicon/gdscheck/issues/53)). Until then it stops `make all`.
-
-`make gdscheck-drc-regular` (suite `main`) adds 8 `Ant.e`, 8 `Ant.f` and 8 `Ant.h` on `sparx160_top`, the rules of the table above.
-
-## Magic DRC
-
-`make magic-drc` is not clean. It reports 976 `MIM.e` and 38 `MIM.i` on `sparx160_top`, and 244 `MIM.e` and 9 `MIM.i` on `sparx_powdet_sbd`. KLayout reports no `MIM.e`, also at `regular` level, so the Magic rule is the suspect. `MIM.i` is in no KLayout deck, so it has no second opinion. The flows leave the Magic DRC out until these are settled, its lines are commented out in `magic-verify` and `make all`.
+`make gdscheck-drc` (`macro` level, suite `core`) is clean. `make gdscheck-drc-regular` (suite `main`) reports 8 `Ant.e`, 8 `Ant.f` and 8 `Ant.h` on `sparx160_top`, the rules of the table above.
 
 ## ngspice KLU
 
