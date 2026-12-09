@@ -275,6 +275,7 @@ An overview of the open-source design flow for SPARX is shown below. The flow co
 │  │  ├─ 📁 scripts/
 │  │  └─ 📁 stackups/
 │  └─ 📁 lvs/
+│     ├─ 📁 sparx160_top.klayout.lvs/
 │     ├─ 📁 sparx160_top.magic.lvs/
 │     ├─ 📁 sparx_powdet_sbd.klayout.lvs/
 │     └─ 📁 sparx_powdet_sbd.magic.lvs/
@@ -615,7 +616,7 @@ make magic-lvs-netlist EV_PRECISION=5
 
 ### Layout Versus Schematic (LVS)
 
-Exports the schematic netlist from Xschem, then runs LVS. Compares the GDS layout in `layout/` against the schematic netlist in `netlist/schematic/`. Both flows use `sak-lvs.sh` and write their reports into per-cell run folders: `verification/lvs/<CELL>.magic.lvs/` (Magic + Netgen) and `verification/lvs/<CELL>.klayout.lvs/` (KLayout, `.lvsdb`). The run folders are wiped at the start of each run, so they always reflect the latest run only. The extracted layout netlist is moved to `netlist/layout/`.
+Exports the schematic netlist from Xschem, then runs LVS. Compares the GDS layout in `layout/` against the schematic netlist in `netlist/schematic/`. Both flows use `sak-lvs.sh` and write their reports into per-cell run folders: `verification/lvs/<CELL>.magic.lvs/` (Magic + Netgen) and `verification/lvs/<CELL>.klayout.lvs/` (KLayout, `.lvsdb`, for a top cell gzipped to `.lvsdb.gz`, 9 MB instead of 263 MB, which KLayout opens directly). The run folders are wiped at the start of each run, so they always reflect the latest run only. The extracted layout netlist is moved to `netlist/layout/`.
 
 **KLayout LVS** uses `sak-lvs.sh` (KLayout mode `-k`), which wraps `run_lvs.py` from the IHP Open-PDK:
 

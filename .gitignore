@@ -33,7 +33,7 @@ venv/
 /doc/videos/sparx_gen_60ghz_to_300ghz_orig.mp4
 sparx_powdet_sbd.nodes
 sparx_powdet_sbd.sim
-# KLayout LVS report of a top cell, 263 MB for sparx160_top
+# KLayout LVS report of a top cell, 263 MB for sparx160_top, klayout-lvs keeps it as .lvsdb.gz
 /verification/lvs/sparx*_top.klayout.lvs/*.lvsdb
 scripts/six_port_flex.py
 scripts/six_port_area_optimized.py

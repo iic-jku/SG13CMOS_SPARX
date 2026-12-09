@@ -331,6 +331,9 @@ klayout-lvs: ## Run KLayout LVS of the CELL cell (usage: make klayout-lvs [CELL=
 	mkdir -p $(NET_LAY_DIR)
 	sak-lvs.sh -d -k -w $(LVS_RPT_DIR) -s $(NET_SCH_DIR)/$(CELL)_klayout.cdl -l $(LAY_DIR)/$(CELL).gds -c $(CELL)
 	mv $(LVS_RPT_DIR)/$(CELL).klayout.lvs/$(CELL)_extracted.cir $(NET_LAY_DIR)/$(CELL)_klayout.cir
+# 	The report of a top cell (263 MB for sparx160_top) is over the GitHub file limit, so it is kept gzipped (9 MB).
+# 	KLayout opens the .lvsdb.gz directly.
+	$(if $(filter sparx%_top,$(CELL)),gzip -9 -n -f $(LVS_RPT_DIR)/$(CELL).klayout.lvs/$(CELL).lvsdb)
 .PHONY: klayout-lvs
 
 magic-lvs-netlist: ## Export SPICE schematic netlist from Xschem for Magic + Netgen LVS (usage: make magic-lvs-netlist [CELL=<cellname>] [EV_PRECISION=<digits>])
