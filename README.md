@@ -996,7 +996,7 @@ This project's own continuous integration runs the full variant: the [`regressio
 To keep the runtime low while still covering most of the toolchain, the regression makes the following trade-offs:
 
 - Only the small `sparx_powdet_sbd` power-detector cell is fully verified. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic DRC, Magic + Netgen LVS, and Magic PEX are run. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
-- The six-port top cell `sparx160_top` gets LVS only, against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes about 6 minutes and 5 GB of memory, so only `regression-full` runs it.
+- The six-port top cell `sparx160_top` gets LVS only, against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes 6 to 30 minutes (depending on the load of the host) and 5 GB of memory, so only `regression-full` runs it.
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
 - The layout is generated at a single frequency (160 GHz). No frequency sweep is run.
