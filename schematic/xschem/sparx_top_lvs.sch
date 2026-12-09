@@ -29,7 +29,7 @@ N 1720 -1100 1880 -1100 {lab=vrf}
 N 1840 -1180 1880 -1180 {lab=vss}
 N 1840 -1020 1880 -1020 {lab=vss}
 N 560 -900 760 -900 {lab=vlo}
-N 760 -1000 760 -960 {lab=lo_bpf}
+N 760 -800 760 -760 {lab=lo_bpf}
 N 560 -980 600 -980 {lab=vss}
 N 560 -820 600 -820 {lab=vss}
 N 1020 -1500 1020 -1460 {lab=vref1}
@@ -56,6 +56,7 @@ N 1240 -420 1240 -300 {lab=vdd2}
 N 1100 -420 1240 -420 {lab=vdd2}
 N 1640 -900 1640 -860 {lab=#net2}
 N 1440 -900 1640 -900 {lab=#net2}
+N 760 -900 760 -860 {lab=vlo}
 C {title-3.sym} 0 0 0 0 {name=l4 author="Simon Dorrer" rev=1.0 lock=true}
 C {sparx_powdet_sbd.sym} 1040 -1380 1 1 {name=x1}
 C {sparx_powdet_sbd.sym} 1440 -1380 3 0 {name=x2}
@@ -96,7 +97,7 @@ spiceprefix=R
 layer=TopMetal2
 model=lvsres
 }
-C {sg13g2_pr/lvsres.sym} 760 -960 0 0 {name=R7
+C {sg13g2_pr/lvsres.sym} 760 -800 2 1 {name=R7
 w=7.2e-6
 l=2e-6
 spiceprefix=R
@@ -115,7 +116,7 @@ value="expr_eng(  ( 9.0e-6 / @w + 7.0 * ( @l ) / ( @w + 1.0e-8 ) ) / @m  )"
 }
 C {lab_pin.sym} 1640 -760 3 0 {name=p19 sig_type=std_logic lab=vss
 }
-C {lab_pin.sym} 760 -1000 3 1 {name=p10 sig_type=std_logic lab=lo_bpf
+C {lab_pin.sym} 760 -760 3 0 {name=p10 sig_type=std_logic lab=lo_bpf
 }
 C {ipin.sym} 1880 -1100 2 0 {name=p2 lab=vrf}
 C {iopin.sym} 1880 -1180 2 1 {name=p4 lab=vss}
