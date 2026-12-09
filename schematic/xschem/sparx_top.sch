@@ -54,16 +54,16 @@ N 1640 -860 1640 -820 {lab=#net8}
 N 1240 -420 1380 -420 {lab=vdd}
 N 1240 -420 1240 -300 {lab=vdd}
 N 1100 -420 1240 -420 {lab=vdd}
-N 1240 -1380 1380 -1380 {lab=vdd}
-N 1240 -1500 1240 -1380 {lab=vdd}
-N 1100 -1380 1240 -1380 {lab=vdd}
+N 1240 -1380 1380 -1380 {lab=vdd1}
+N 1240 -1500 1240 -1380 {lab=vdd1}
+N 1100 -1380 1240 -1380 {lab=vdd1}
 N 560 -980 600 -980 {lab=vss}
 N 560 -820 600 -820 {lab=vss}
 N 1680 -860 1720 -860 {lab=vss}
 N 1680 -1020 1720 -1020 {lab=vss}
 C {ipin.sym} 1720 -940 2 0 {name=p2 lab=vrf}
 C {opin.sym} 1060 -1500 3 0 {name=p3 lab=vout1}
-C {iopin.sym} 1240 -1500 3 0 {name=p6 lab=vdd}
+C {iopin.sym} 1240 -1500 3 0 {name=p6 lab=vdd1}
 C {opin.sym} 1020 -1500 1 1 {name=p12 lab=vref1}
 C {title-3.sym} 0 0 0 0 {name=l4 author="Simon Dorrer" rev=1.0 lock=true}
 C {opin.sym} 1460 -1500 1 1 {name=p1 lab=vref2}
@@ -78,7 +78,7 @@ C {sparx_blc_le.sym} 1460 -900 0 0 {name=x6}
 C {sparx_wpd_le.sym} 1020 -900 0 0 {name=x7}
 C {sparx_bpf_le.sym} 740 -900 0 0 {name=x8}
 C {opin.sym} 1060 -300 3 1 {name=p21 lab=vout3}
-C {iopin.sym} 1240 -300 3 1 {name=p22 lab=vdd}
+C {iopin.sym} 1240 -300 3 1 {name=p22 lab=vdd2}
 C {opin.sym} 1020 -300 1 0 {name=p23 lab=vref3}
 C {opin.sym} 1460 -300 1 0 {name=p24 lab=vref4}
 C {opin.sym} 1420 -300 3 1 {name=p25 lab=vout4}
