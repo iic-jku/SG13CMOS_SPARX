@@ -98,34 +98,6 @@ def add_pad_pin(c: gf.Component, port_name: str, pad_name: str, pad_length: floa
     gf.add_pins.add_pin_rectangle(c, port=port, layer=pin_layer)
 
 
-@gf.cell
-def straight_lvsres(length: float, width: float, cross_section: str, layer: str) -> gf.Component:
-    """Return a straight line with a metal resistor (lvsres) in its middle.
-
-    The resistor splits the metal net of the six-port so that top-level LVS
-    can tell its ports apart. Its metal fills the gap of the line, so the
-    line keeps its outline. Ports e1 and e2 as on ihp.cells.straight.
-
-    Args:
-        length: Length of the line in um.
-        width: Width of the line and the resistor in um.
-        cross_section: Cross-section of the line.
-        layer: Metal layer of the resistor, the one of the cross-section.
-    """
-    c = gf.Component()
-    res = ihp.cells.lvsres(width=width, length=LVSRES_LENGTH, layer=layer)
-    res_length = res.ports["e2"].dcenter[0] - res.ports["e1"].dcenter[0]  # body and its pins
-    first = snap_to_grid((length - res_length) / 2)
-    line_1 = c << ihp.cells.straight(length=first, cross_section=cross_section, width=width)
-    res_ref = c << res
-    res_ref.connect("e1", line_1.ports["e2"])
-    line_2 = c << ihp.cells.straight(length=round(length - res_length - first, 3), cross_section=cross_section, width=width)
-    line_2.connect("e1", res_ref.ports["e2"])
-    c.add_port("e1", port=line_1.ports["e1"])
-    c.add_port("e2", port=line_2.ports["e2"])
-    return c
-
-
 # ============================================================
 # CLI parameters
 # ============================================================
@@ -2472,11 +2444,11 @@ def split_for_lvs(line_ref, blc_port, **connect_args):
     width = line_ref.ports["e1"].width
     del c.insts[line_ref]
     split_ref = c.add_ref(
-        straight_lvsres(
+        ihp.cells.straight_lvsres(
             length=rfin_gap - RFIN_PD,
-            width=width,
             cross_section=signal_cross_section,
-            layer="TopMetal2",
+            width=width,
+            lvsres_length=LVSRES_LENGTH,
         )
     )
     split_ref.connect("e1", blc_port, **connect_args)
@@ -2505,7 +2477,7 @@ c.add_ref(
 
 
 connection_blc_pad_2 = c.add_ref(
-    straight_lvsres(
+    ihp.cells.straight_lvsres(
         length=round(
             CONNECTION_LEN_BLC_PAD + CONNECTION_LEN_BLC_EXTRA - ihp.cells.waveguides._calculate_width_from_Z0(
                 Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
@@ -2515,7 +2487,7 @@ connection_blc_pad_2 = c.add_ref(
         width=ihp.cells.waveguides._calculate_width_from_Z0(
             Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
         ),
-        layer="TopMetal2",
+        lvsres_length=LVSRES_LENGTH,
     )
 )
 connection_blc_pad_2.connect("e1", connection_blc_pad_1.ports["e2"])
@@ -2541,13 +2513,13 @@ c.add_ref(
 c.add_ports(probe_right.ports, prefix="probe_right_")
 
 connection_bpf_pad = c.add_ref(
-    straight_lvsres(
+    ihp.cells.straight_lvsres(
         length=round(CONNECTION_LEN_BPF_PAD, 2),  # scales with frequency
         cross_section=signal_cross_section,
         width=ihp.cells.waveguides._calculate_width_from_Z0(
             Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
         ),
-        layer="TopMetal2",
+        lvsres_length=LVSRES_LENGTH,
     )
 )
 connection_bpf_pad.connect("e1", bandpass_filter.ports["e2"], allow_width_mismatch=True)

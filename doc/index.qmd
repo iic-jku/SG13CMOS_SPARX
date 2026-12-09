@@ -503,7 +503,7 @@ make klayout-lvs CELL=sparx_powdet_sbd
 make magic-lvs CELL=sparx_powdet_sbd
 ```
 
-The power detector passes LVS in both flows. The top cell is compared against `sparx_top_lvs.sch` (`make klayout-lvs`, `make magic-lvs`). The branch-line couplers and the Wilkinson divider are one metal net at DC, so the generator puts a TopMetal2 metal resistor `lvsres` into each detector, RF and LO feed, which gives every port its own net ([IHP-Open-PDK issue 1041](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1041)). The two `vdd` pads are separate nets on the chip and carry the labels `vdd1` and `vdd2`. Top-level LVS needs a PDK with `lvsres` ([iic-jku/IHP-Open-PDK#81](https://github.com/iic-jku/IHP-Open-PDK/pull/81)), and KLayout also the fix of [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83) for the Schottky diodes inside the sealring.
+The power detector passes LVS in both flows. The top cell is compared against `sparx_top_lvs.sch` (`make klayout-lvs`, `make magic-lvs`). The branch-line couplers and the Wilkinson divider are one metal net at DC, so the generator draws each detector, RF and LO feed with a TopMetal2 metal resistor `lvsres` in it (the add-on cell `ihp.cells.straight_lvsres`), which gives every port its own net ([IHP-Open-PDK issue 1041](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1041)). The two `vdd` pads are separate nets on the chip and carry the labels `vdd1` and `vdd2`. Top-level LVS needs a PDK with `lvsres` ([iic-jku/IHP-Open-PDK#81](https://github.com/iic-jku/IHP-Open-PDK/pull/81)), and KLayout also the fix of [iic-jku/IHP-Open-PDK#83](https://github.com/iic-jku/IHP-Open-PDK/pull/83) for the Schottky diodes inside the sealring.
 
 ## PEX
 

@@ -333,6 +333,7 @@ X324 vdd1 dw_74204_208969# vout1 vdd1 sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps
 X325 vss dw_120908_208969# vout2 vss sg13_lv_nmos ad=0.475p pd=2.88u as=0.475p ps=2.88u w=2.5u l=0.13u
 X326 a_70744_210708# vss cap_cmim l=10u w=10u
 X327 vdd2 dw_120908_46287# vout4 vdd2 sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps=5.38u w=5u l=0.13u
+R3 a_176646_104500# vrf 0.003056
 X328 vout3 dw_74204_46287# vdd2 vdd2 sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps=5.38u w=5u l=0.13u
 X329 dw_122176_208969# vref2 vss rppd l=1.5u w=0.5u
 X330 vdd1 vss cap_cmim l=10u w=10u
@@ -367,7 +368,7 @@ X358 vss dw_120908_208969# vout2 vss sg13_lv_nmos ad=0.475p pd=2.88u as=0.475p p
 X359 a_70744_44996# vss cap_cmim l=10u w=10u
 X360 vdd2 vss cap_cmim l=10u w=10u
 X361 vdd1 vss cap_cmim l=10u w=10u
-R3 vlo m7_30234_127182# 0.003056
+R4 vlo m7_30234_127182# 0.003056
 X362 vdd1 vss cap_cmim l=10u w=10u
 X363 a_70744_210708# vss cap_cmim l=10u w=10u
 X364 vss dw_122176_46287# vref4 vss sg13_lv_nmos ad=0.475p pd=2.88u as=0.475p ps=2.88u w=2.5u l=0.13u
@@ -376,7 +377,6 @@ X366 a_70744_210708# vss cap_cmim l=10u w=10u
 X367 a_73046_46371# dw_72936_46287# vss schottky_nbl1
 X368 vdd1 dw_120908_208969# vout2 vdd1 sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps=5.38u w=5u l=0.13u
 X369 vdd1 vss cap_cmim l=10u w=10u
-R4 a_176646_104500# vrf 0.003056
 X370 a_121260_48087# vss cap_cmim l=10u w=10u
 X371 vss vss vss vss sg13_lv_nmos ad=0.85p pd=5.68u as=0 ps=0 w=2.5u l=0.13u
 X372 vout2 dw_120908_208969# vss rppd l=1.5u w=0.5u
