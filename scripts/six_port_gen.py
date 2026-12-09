@@ -197,7 +197,7 @@ NOFILL_SIDE_OFFSET = 12.5  # side nofill centering offset ((110 - 85) / 2)
 RFIN_GAP = 40  # gap between BLC port and PD rfin
 RFIN_PD = 18.4 # part of the connection that is part of the PD
 PROBE_PD_GAP = 5  # gap between PD edge and probe edge
-LVSRES_LENGTH = 2  # TopMetal2 lvsres in the RF, LO and detector feeds for top-level LVS (the fixed length of IHP-Open-PDK#1121)
+LVSRES_LENGTH = 2  # TopMetal2 lvsres in the RF, LO and detector feeds for top-level LVS (the fixed length of IHP-GmbH/IHP-Open-PDK#1121)
 SEALRING_MARGIN = 50  # margin around circuit for sealring
 
 # Six-port network geometry
