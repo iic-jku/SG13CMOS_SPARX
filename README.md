@@ -336,7 +336,7 @@ Either file therefore sees both folders, which is what lets a testbench instanti
 | `schematic/xschem` | `testbenches/xschem/simulations` |
 | anywhere else (a PDK example) | left at the value the `xschemrc` pinned |
 
-It runs twice: once while the `xschemrc` is read, using that file's own folder, and again through Xschem's `load_file_postprocess` hook for every schematic that is opened afterwards. The second call keeps the netlist next to its own schematic tree no matter where the session was started, so the relative includes of the testbenches, such as `.include ../../../netlist/spice/sparx_bpf_le.spice` or `.include ../../../netlist/pex/sparx_powdet_sbd_magic_pex_3.spice`, always resolve from `testbenches/xschem/simulations/`.
+It runs twice: once while the `xschemrc` is read, using that file's own folder, and again through Xschem's `load_file_postprocess` hook for every schematic that is opened afterwards. The second call keeps the netlist next to its own schematic tree no matter where the session was started, so the relative includes of the testbenches, such as `.include ../../../netlist/spice/sparx_bpf_le.spice` or `.include ../../../netlist/pex/sparx_powdet_sbd_magic_pex_3.spice`, always resolve from `testbenches/xschem/simulations/`. The hook acts only on a schematic loaded at the top of the hierarchy (`xschem get currsch` is 0), so descending into a subschematic, by hand or through `save_params` when a testbench writes its `.save` file, keeps the `netlist_dir` of the testbench.
 
 A `set netlist_dir` passed on the Xschem command line still wins, because `--command` runs after the file is loaded. The LVS netlist targets rely on this to write into `netlist/schematic/`, and `sim-xschem` to write into `testbenches/xschem/simulations/`.
 
