@@ -652,11 +652,12 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 
 
 # Release Target
-release: ## Copy the gds, netlist files and chip renders to the release folder (usage: make release VERSION=<version> [FREQ=<GHz>])
+release: ## Copy the gds, netlist files and chip renders to the release folder and write the MD5 checksum of the gds (usage: make release VERSION=<version> [FREQ=<GHz>])
 	mkdir -p $(RELEASE_DIR)/v.$(VERSION)/gds
 	mkdir -p $(RELEASE_DIR)/v.$(VERSION)/netlist
 	mkdir -p $(RELEASE_DIR)/v.$(VERSION)/img
 	cp -f $(LAY_DIR)/$(TOP).gds $(RELEASE_DIR)/v.$(VERSION)/gds/$(TOP).gds
+	cd $(RELEASE_DIR)/v.$(VERSION)/gds && md5sum $(TOP).gds > $(TOP).gds.md5
 	cp -r $(NET_SCH_DIR)/. $(RELEASE_DIR)/v.$(VERSION)/netlist/schematic
 	cp -r $(NET_LAY_DIR)/. $(RELEASE_DIR)/v.$(VERSION)/netlist/layout
 	cp -f $(RENDER_IMG_DIR)/$(TOP)_black.png $(RELEASE_DIR)/v.$(VERSION)/img/$(TOP)_black.png
