@@ -49,7 +49,7 @@ The name carries a second meaning: *SPARX* sounds like *spark*, which is *Funken
 The project has three parts:
 
 - **A chip.** A passive six-port core of one hairpin coupled-line bandpass filter (BPF), one Wilkinson power divider (WPD) and three branch-line couplers (BLC), built as embedded microstrip on TopMetal2 over a Metal5 ground plane, followed by four Schottky barrier diode (SBD) power detectors. It uses CMOS devices only, so it needs no heterojunction bipolar transistor (HBT) as earlier mm-wave six-ports did [@Laemmle_2013; @Voelkel_2018].
-- **A flow.** Layout generation with [GDSFactory](https://gdsfactory.github.io/gdsfactory) and a custom IHP Open-PDK add-on, DRC, LVS and PEX with KLayout, Magic and Netgen, a third DRC with gdscheck, EM simulation with AWS Palace, lumped-element (LE) models of the EM results with [snp2le](https://github.com/iic-jku/snp2le), and circuit simulation with ngspice and VACASK, all driven by one `Makefile` inside the IIC-OSIC-TOOLS container.
+- **A flow.** Layout generation with [GDSFactory](https://gdsfactory.github.io/gdsfactory) and a custom IHP Open-PDK add-on, DRC, LVS and PEX with KLayout, Magic and Netgen, a third and a fourth DRC with gdscheck and DaVinci, EM simulation with AWS Palace, lumped-element (LE) models of the EM results with [snp2le](https://github.com/iic-jku/snp2le), and circuit simulation with ngspice and VACASK, all driven by one `Makefile` inside the IIC-OSIC-TOOLS container.
 - **A characterization.** The detector and the complete post-layout receiver are characterized in VACASK with harmonic balance (HB), periodic steady state (PSS) by shooting, their small-signal and noise extensions (HBAC, HBNOISE, PAC, PNOISE), and transient noise (TN). Except for HB, VACASK gained these analyses in 2026, after the tapeout.
 
 The video shows the generation of thirteen receivers from 60 GHz to 300 GHz in 20 GHz steps, which takes less than one minute.
@@ -129,7 +129,7 @@ Recommended reading on six-port receivers: the survey [@Koelpin_2010], the theor
 
 ## Requirements {#sec-requirements}
 
-Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container [@Pretl_2023; @Fath_2024], which ships the IHP Open-PDK [@Herman_2024], Xschem, ngspice, VACASK, KLayout, Magic, Netgen, gdscheck, kpex, GDSFactory, gds2palace, AWS Palace and snp2le. The repository follows the structure of the [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template), whose [tutorial](https://iic-jku.github.io/ihp-sg13g2-ams-chip-template/index.html) explains the folder layout and the Makefile conventions. SPARX extends it with the GDSFactory layout generator, the Palace EM flow, snp2le and the large-signal RF testbenches.
+Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container [@Pretl_2023; @Fath_2024], which ships the IHP Open-PDK [@Herman_2024], Xschem, ngspice, VACASK, KLayout, Magic, Netgen, gdscheck, DaVinci, kpex, GDSFactory, gds2palace, AWS Palace and snp2le. The repository follows the structure of the [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template), whose [tutorial](https://iic-jku.github.io/ihp-sg13g2-ams-chip-template/index.html) explains the folder layout and the Makefile conventions. SPARX extends it with the GDSFactory layout generator, the Palace EM flow, snp2le and the large-signal RF testbenches.
 
 | Component | Version | Needed for |
 | :--- | :--- | :--- |
@@ -210,7 +210,7 @@ Nothing in the flow is specific to a six-port. The structure parameters live in 
 | Add-on install | git, pip | `build-pdk` | `IHP/`, `.venv/` |
 | Layout generation | GDSFactory, IHP add-on | `build-layout`, `build-layout-sweep` | `layout/`, `verification/em/layout/` |
 | Render | `sak-render.py` | `render-gds` | `render/img/` |
-| DRC | KLayout, Magic, gdscheck | `klayout-drc`, `klayout-drc-regular`, `magic-drc`, `gdscheck-drc`, `gdscheck-drc-regular` | `verification/drc/` |
+| DRC | KLayout, Magic, gdscheck, DaVinci | `klayout-drc`, `klayout-drc-regular`, `magic-drc`, `gdscheck-drc`, `gdscheck-drc-regular`, `davinci-drc`, `davinci-drc-regular` | `verification/drc/` |
 | LVS | Xschem, KLayout, Magic, Netgen | `klayout-lvs`, `magic-lvs` | `verification/lvs/`, `netlist/schematic/`, `netlist/layout/` |
 | PEX | kpex, Magic | `klayout-pex`, `magic-pex` | `netlist/pex/` |
 | EM simulation | gds2palace, AWS Palace | `sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`, `sim-sparx-core-em` | `palace_model/` in `verification/em/` |
@@ -461,7 +461,7 @@ Every number of this section is traced to its testbench, data file and field, wi
 
 ## DRC
 
-All three flows use `sak-drc.sh` and write per-cell run folders, `verification/drc/<CELL>.klayout.drc/` and `verification/drc/<CELL>.gdscheck.drc/` with a `.lyrdb` report and `verification/drc/<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set and the gdscheck suite, while Magic always runs the full rule set of its tech file. `DRC_JOBS` caps the KLayout processes and sets the gdscheck threads. KLayout is the sign-off deck, Magic and gdscheck give a second and a third opinion. `make all` runs all three on the power detector and the top cell, KLayout and gdscheck at `macro` level.
+All four flows use `sak-drc.sh` and write per-cell run folders, `verification/drc/<CELL>.klayout.drc/`, `verification/drc/<CELL>.gdscheck.drc/` and `verification/drc/<CELL>.davinci.drc/` with a `.lyrdb` report and `verification/drc/<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set, the gdscheck suite and the DaVinci rule set, while Magic always runs the full rule set of its tech file. `DRC_JOBS` caps the KLayout processes and sets the gdscheck threads and the DaVinci CPUs. KLayout is the sign-off deck, Magic, gdscheck and IHP's [DaVinci](https://github.com/IHP-GmbH/davinci) give a second, a third and a fourth opinion. `make all` runs all four on the power detector and the top cell, KLayout, gdscheck and DaVinci at `macro` level.
 
 | Check | `precheck` | `macro` (default) | `regular` |
 | :--- | :---: | :---: | :---: |
@@ -480,6 +480,8 @@ make magic-drc CELL=sparx_powdet_sbd
 make gdscheck-drc                                       # top cell, DRC_LEVEL=macro, suite core
 make gdscheck-drc-regular                               # top cell, suite main
 make gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1
+make davinci-drc                                        # top cell, DRC_LEVEL=macro
+make davinci-drc-regular                                # top cell, full rule set
 ```
 
 The 160 GHz top cell has no violations at `macro` level, and neither have the generated layouts of the other twelve frequencies. At `regular` level the 160 GHz top cell shows 33 antenna violations, which IHP waived for the March 2026 tapeout:
@@ -492,7 +494,7 @@ The 160 GHz top cell has no violations at `macro` level, and neither have the ge
 
 : Antenna violations at `regular` level, waived for the tapeout. {#tbl-antenna tbl-colwidths="[35,10,55]"}
 
-Neither of the other two engines is a sign-off, and both pass the 160 GHz top cell. gdscheck is clean at `macro` level, and its `main` suite reports 24 items of the antenna rules of @tbl-antenna. Magic is clean.
+None of the other three engines is a sign-off, and all three pass the 160 GHz top cell. gdscheck is clean at `macro` level, and its `main` suite reports 24 items of the antenna rules of @tbl-antenna. DaVinci is clean at `macro` level, and at `regular` it reports the 32 `Ant.e` and `Ant.f` items of @tbl-antenna and 8 `Ant.h`. Magic is clean.
 
 ## LVS
 
