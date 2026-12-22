@@ -952,16 +952,18 @@ make all WITH_CORE=1
 
 ### Release
 
-Copies the final top-level GDS from `layout/` to `release/v.<VERSION>/gds/`, the generated netlists into `release/v.<VERSION>/netlist/`, and the rendered images into `release/v.<VERSION>/img/`.
+Copies the final top-level GDS from `layout/` to `release/v.<VERSION>/gds/` and writes its MD5 checksum beside it, the generated netlists into `release/v.<VERSION>/netlist/`, and the rendered images into `release/v.<VERSION>/img/`.
 
 The following folders are exported:
 
-- `layout/<TOP>.gds` -> `release/v.<VERSION>/gds/<TOP>.gds`
+- `layout/<TOP>.gds` -> `release/v.<VERSION>/gds/<TOP>.gds`, and its checksum `release/v.<VERSION>/gds/<TOP>.gds.md5`
 - `netlist/schematic` -> `release/v.<VERSION>/netlist/schematic`
 - `netlist/layout` -> `release/v.<VERSION>/netlist/layout`
 - `render/img/<TOP>_black.png` -> `release/v.<VERSION>/img/<TOP>_black.png`
 - `render/img/<TOP>_white.png` -> `release/v.<VERSION>/img/<TOP>_white.png`
 - `render/img/<TOP>_black_TM2.png` -> `release/v.<VERSION>/img/<TOP>_black_TM2.png`
+
+`<TOP>.gds.md5`, in the format of `md5sum`, is the checksum to name in a submission, and `cd release/v.<VERSION>/gds && md5sum -c <TOP>.gds.md5` checks a copy. The GDS holds no write date, but two `build-layout` runs of one commit do not write the same bytes (the elements of the top cell come in another order), so a rebuild changes the checksum.
 
 Run with default version (`2.0.0`):
 

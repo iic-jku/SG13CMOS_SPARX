@@ -33,7 +33,7 @@ When adding a flow or a folder, mirror the template layout and its `Makefile` co
 ## Makefiles
 
 - The root `Makefile` drives every flow, and `README.md` documents each target. Read it before changing a flow.
-- It sets `.DEFAULT_GOAL := help`, and `make help` lists every target from its `## ` comment. Give every new target a `## ` comment on the rule line and a `.PHONY:` line.
+- It sets `.DEFAULT_GOAL := help`, and `make help` lists every target from its `## ` comment. Give every new target a `## ` comment on the rule line and a `.PHONY:` line, and no comment above the rule line: what a target does and why goes into `README.md`. A recipe line that looks wrong without its reason (a commented-out line, a `-` that ignores an exit status) carries one short comment right above it. Section headers and a one-line description above a variable stay.
 - Overridable variables use `?=` with a `# Override with: make <target> VAR=<value>` comment above them and are set on the command line, for example `FREQ=<GHz>`, `CELL=<cell>`, `TB=<testbench>`, `VARIANT=<m16|m1_pex|m1_kpex>`, `NP=<procs>`.
 - There is no RTL and no cocotb testbench in this repo.
 - Each folder with schematics has its own `xschemrc`, and the targets pass it with `--rcfile`. See "Xschem Configuration" in `README.md`.
