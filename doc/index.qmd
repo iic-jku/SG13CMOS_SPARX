@@ -163,7 +163,7 @@ git clone https://github.com/iic-jku/SG13CMOS_SPARX.git
 cd SG13CMOS_SPARX
 
 make help                                       # every target
-make build-top                                  # add-on, 160 GHz layout, render
+make build-top                                  # add-on, 160 GHz layout, manifest, render
 make build-layout FREQ=77 NO_FILL=1             # 77 GHz, no metal fill
 make klayout-verify CELL=sparx_powdet_sbd       # DRC, LVS, PEX of the detector
 make sim-xschem TB=sparx_wpd_le_tb_acsp_vacask  # one testbench
@@ -187,7 +187,7 @@ Most build outputs are committed: layouts, netlists, Palace results, Touchstone 
 | `schematic/xschem/` | detector, six-port and top-level schematics, and the symbols of the LE models |
 | `testbenches/xschem/` | 25 ngspice and VACASK testbenches, the `plot_simulations/` scripts with their `data/` and `figures/` |
 | `netlist/` | `schematic/`, `layout/` and `pex/` netlists of the detector, `spice/` and `spectre/` LE models from snp2le |
-| `verification/drc/`, `verification/lvs/` | DRC and LVS run folders |
+| `verification/drc/`, `verification/lvs/`, `verification/reports/` | DRC and LVS run folders, the build manifest |
 | `verification/em/` | `layout/` (EM structures), `metal_model/` (surface versus volume metal, @sec-em-metal), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/`, `stackups/` |
 | `render/`, `release/`, `doc/` | layout renders, published releases, this documentation |
 | `sscs-ose-code-a-chip/` | the Code-a-Chip notebook, see @sec-cac |
@@ -209,6 +209,7 @@ Nothing in the flow is specific to a six-port. The structure parameters live in 
 | :--- | :--- | :--- | :--- |
 | Add-on install | git, pip | `build-pdk` | `IHP/`, `.venv/` |
 | Layout generation | GDSFactory, IHP add-on | `build-layout`, `build-layout-sweep` | `layout/`, `verification/em/layout/` |
+| Build record | git | `manifest` | `verification/reports/` |
 | Render | `sak-render.py` | `render-gds` | `render/img/` |
 | DRC | KLayout, Magic, gdscheck | `klayout-drc`, `klayout-drc-regular`, `magic-drc`, `gdscheck-drc`, `gdscheck-drc-regular` | `verification/drc/` |
 | LVS | Xschem, KLayout, Magic, Netgen | `klayout-lvs`, `magic-lvs` | `verification/lvs/`, `netlist/schematic/`, `netlist/layout/` |

@@ -274,11 +274,13 @@ An overview of the open-source design flow for SPARX is shown below. The flow co
 │  │  ├─ 📁 s-parameter/
 │  │  ├─ 📁 scripts/
 │  │  └─ 📁 stackups/
-│  └─ 📁 lvs/
-│     ├─ 📁 sparx160_top.klayout.lvs/
-│     ├─ 📁 sparx160_top.magic.lvs/
-│     ├─ 📁 sparx_powdet_sbd.klayout.lvs/
-│     └─ 📁 sparx_powdet_sbd.magic.lvs/
+│  ├─ 📁 lvs/
+│  │  ├─ 📁 sparx160_top.klayout.lvs/
+│  │  ├─ 📁 sparx160_top.magic.lvs/
+│  │  ├─ 📁 sparx_powdet_sbd.klayout.lvs/
+│  │  └─ 📁 sparx_powdet_sbd.magic.lvs/
+│  └─ 📁 reports/
+│     └─ manifest.txt
 ├─ .gitattributes
 ├─ .gitignore
 ├─ CITATION.cff
@@ -369,7 +371,7 @@ All targets live in the one `Makefile`, so every arrow is a direct `$(MAKE) <tar
 
 At the top level, `make all` runs five stages in this order:
 
-1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), and renders the top-level GDS (`render-gds`).
+1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), records the image, the PDK, the add-on and the git commit of the build in `verification/reports/manifest.txt` (`manifest`), and renders the top-level GDS (`render-gds`).
 2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its Magic DRC, LVS and PEX. Then `klayout-drc`, `gdscheck-drc` (both `DRC_LEVEL=macro`) and `magic-drc` check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
 3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`.
 4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 13 (BPF), 10 (WPD) and 6 (BLC).
@@ -493,9 +495,19 @@ Default sweep settings are `START_FREQ=60`, `STOP_FREQ=300`, and `STEP_FREQ=20` 
 
 All thirteen layouts of the default sweep pass the KLayout DRC at `macro` level, and their EM simulations are clean as well. The repository commits the DRC reports, the EM results and the fitted models of 160 GHz only. Any other frequency reruns the same targets with `FREQ=<GHz>`, for example `make klayout-drc FREQ=80` and `make sim-bpf-em FREQ=80`.
 
+### Record the Build
+
+To record the container image tag, the PDK and its commit, the version and commit of the GDSFactory PDK add-on, the GDSFactory version and the git commit of the layout build in `verification/reports/manifest.txt`, run:
+
+```sh
+make manifest
+```
+
+`make build-top` runs it after `build-layout`. The sources line reads `uncommitted changes` when the `Makefile` or `scripts/` differ from the commit or hold new files, and `committed` otherwise. The top line names the top cell of `FREQ`, since the file describes only the last `build-top` and `layout/` can hold the layouts of other frequencies. It reads the image and the PDK of the shell it runs in and the add-on of `IHP/` and `.venv/`, so run it in the container of the build. Git refuses a repository that another user owns, for example one mounted from Windows into the container: the git and sources lines and the add-on commit then read `unknown`, and the message of git names the `git config --global --add safe.directory` line that allows it.
+
 ### Build Top Cell
 
-Builds the top-level cell by running `build-pdk`, `build-layout`, and `render-gds`:
+Builds the top-level cell by running `build-pdk`, `build-layout`, `manifest` and `render-gds`:
 
 ```sh
 make build-top
@@ -1011,6 +1023,7 @@ The following tools and flows are checked:
 | --- | --- |
 | GDSFactory PDK add-on build (git clone + pip install) | `build-pdk` (via `build-top`) |
 | GDSFactory (programmatic six-port layout generation) | `build-layout` (via `build-top`) |
+| Build record (image, PDK, add-on, GDSFactory and git commit) | `manifest` (via `build-top`) |
 | `sak-render.py` (GDS-to-image rendering) | `render-gds` (via `build-top`) |
 | Xschem netlisting, KLayout DRC, KLayout LVS, KLayout PEX | `klayout-verify CELL=sparx_powdet_sbd` |
 | gdscheck DRC (`sak-drc.sh -g`) | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
@@ -1034,7 +1047,7 @@ The following tools and flows are checked:
 - `verification/em/layout/`, `verification/em/palace_model/` and `verification/em/s-parameter/` (the EM structures, the Palace meshes and results, and the copied Touchstone files)
 - `netlist/` (the schematic, layout and PEX netlists of the power detector, and the SPICE and Spectre lumped element netlists)
 - `render/img/` (the chip renders)
-- `verification/drc/` and `verification/lvs/`
+- `verification/drc/`, `verification/lvs/` and `verification/reports/` (the DRC and LVS reports and the build manifest)
 - `schematic/xschem/simulations/`, `testbenches/xschem/simulations/` and the `plot_simulations/` outputs (`data/`, `figures/`, `__pycache__/`)
 - the `__pycache__` folders under `scripts/` and `verification/em/scripts/`, and the kpex leftovers `*.nodes` and `*.sim` in the repository root
 

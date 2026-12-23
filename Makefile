@@ -183,6 +183,7 @@ NET_SPICE_DIR   		:= netlist/spice
 NET_SPECTRE_DIR 		:= netlist/spectre
 LVS_RPT_DIR     		:= verification/lvs
 DRC_RPT_DIR     		:= verification/drc
+REPORT_DIR      		:= verification/reports
 EM_RPT_DIR      		:= verification/em
 EM_LAY_DIR      		:= verification/em/layout
 EM_SPARAM_DIR   		:= verification/em/s-parameter
@@ -264,9 +265,29 @@ build-layout-sweep: ## Build frequency-scalable six-port layouts over a sweep (u
 	rm -rf build/
 .PHONY: build-layout-sweep
 
-build-top: ## Build TOP cell (usage: make build-top [FREQ=<GHz>])
+# Sources of the layout build whose changes the sources line of manifest.txt flags
+MANIFEST_SOURCES := Makefile $(SCRIPTS_DIR)
+
+manifest: ## Record the image tag, the PDK commit, the add-on and GDSFactory versions and the git commit of the layout build in verification/reports/manifest.txt (usage: make manifest [FREQ=<GHz>])
+	mkdir -p $(REPORT_DIR)/
+	@commit=$$(git rev-parse HEAD) || commit=unknown; \
+	if ! changes=$$(git status --porcelain -- $(MANIFEST_SOURCES)); then sources=unknown; \
+	elif [ -n "$$changes" ]; then sources="uncommitted changes"; else sources=committed; fi; \
+	{ echo "image: $${IIC_OSIC_TOOLS_VERSION:-unknown}"; \
+	  echo "pdk: $(PDK) $$(cat $(PDK_ROOT)/$(PDK)/COMMIT || echo unknown)"; \
+	  echo "addon: $$(. .venv/bin/activate && python3 -c 'from importlib.metadata import version; print(version("ihp"))' || echo unknown) $$(if [ -d IHP/.git ]; then git -C IHP rev-parse HEAD || echo unknown; else echo unknown; fi)"; \
+	  echo "gdsfactory: $$(. .venv/bin/activate && python3 -c 'from importlib.metadata import version; print(version("gdsfactory"))' || echo unknown)"; \
+	  echo "git: $$commit"; \
+	  echo "sources: $$sources"; \
+	  echo "top: $(TOP)"; \
+	} > $(REPORT_DIR)/manifest.txt
+	cat $(REPORT_DIR)/manifest.txt
+.PHONY: manifest
+
+build-top: ## Build TOP cell, record the build in the manifest and render it (usage: make build-top [FREQ=<GHz>])
 	$(MAKE) build-pdk
 	$(MAKE) build-layout FREQ=$(FREQ)
+	$(MAKE) manifest FREQ=$(FREQ)
 	$(MAKE) render-gds FREQ=$(FREQ)
 .PHONY: build-top
 # ================================================================================================
@@ -712,13 +733,13 @@ regression-full: ## Full regression test target for CI (usage: make regression-f
 
 
 # Clean Target
-clean: ## Delete all generated files and folders (layouts, EM structures and results, netlists, render, DRC/LVS reports, simulation outputs)
+clean: ## Delete all generated files and folders (layouts, EM structures and results, netlists, render, DRC/LVS reports, build manifest, simulation outputs)
 	rm -rf build
 	rm -rf $(LAY_DIR)
 	rm -rf $(EM_LAY_DIR) $(EM_RPT_DIR)/palace_model $(EM_SPARAM_DIR)
 	rm -rf $(NET_SCH_DIR) $(NET_LAY_DIR) $(NET_PEX_DIR) $(NET_SPICE_DIR) $(NET_SPECTRE_DIR)
 	rm -rf $(RENDER_IMG_DIR)
-	rm -rf $(DRC_RPT_DIR) $(LVS_RPT_DIR)
+	rm -rf $(DRC_RPT_DIR) $(LVS_RPT_DIR) $(REPORT_DIR)
 	rm -rf $(XSCHEM_SCH_DIR)/simulations $(XSCHEM_TB_DIR)/simulations
 	rm -rf $(SIM_PLOT_DIR)/data $(SIM_PLOT_DIR)/figures $(SIM_PLOT_DIR)/__pycache__
 	rm -rf $(SCRIPTS_DIR)/__pycache__ $(EM_RPT_DIR)/scripts/__pycache__

@@ -24,7 +24,7 @@ When adding a flow or a folder, mirror the template layout and its `Makefile` co
 | `schematic/xschem/` | Power detector and six-port schematics and symbols, symbols of the lumped-element (LE) models |
 | `testbenches/xschem/` | ngspice and VACASK testbenches, `plot_simulations/` scripts with their `data/` and `figures/` |
 | `netlist/` | `schematic`, `layout`, `pex` (power detector), `spice` and `spectre` (LE models from snp2le) |
-| `verification/drc/`, `verification/lvs/` | DRC and LVS run folders |
+| `verification/drc/`, `verification/lvs/`, `verification/reports/` | DRC and LVS run folders, the build manifest of `build-top` |
 | `verification/em/` | `layout/` (EM structures from `build-layout`), `metal_model/` (surface versus volume metal, the check and its scripts), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/` (Palace drivers), `stackups/` (stackup notes) |
 | `render/`, `release/v.<version>/`, `doc/` | Renders, published releases, Quarto documentation site |
 | `sscs-ose-code-a-chip/` | ISSCC'27 Code-a-Chip notebook with its own copies of GDS and assets, not driven by the `Makefile` |
@@ -45,7 +45,7 @@ Run from the repo root. These are the narrow targets for checking a change. `mak
 
 ```sh
 make help                                        # targets of the Makefile
-make build-top                                   # build-pdk, build-layout at 160 GHz, render-gds
+make build-top                                   # build-pdk, build-layout at 160 GHz, manifest, render-gds
 make build-layout FREQ=77 NO_FILL=1              # layout at another frequency, no metal fill
 make klayout-verify CELL=sparx_powdet_sbd        # KLayout DRC, LVS, PEX
 make magic-verify CELL=sparx_powdet_sbd          # Magic DRC, Netgen LVS, Magic PEX
