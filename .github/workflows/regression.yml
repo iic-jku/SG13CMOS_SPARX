@@ -105,6 +105,7 @@ jobs:
           path: |
             verification/lvs/**
             verification/drc/**
+            verification/reports/**
             netlist/**
             testbenches/xschem/simulations/**
             render/img/**
