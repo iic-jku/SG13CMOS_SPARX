@@ -26,16 +26,20 @@ format:
     toc: true
     toc-depth: 2
     colorlinks: true
+    # .column-page widens a figure in the HTML. In the PDF it becomes a figure* that grows by the margin note
+    # area, which ran off the page at these margins, so that area is zero and the figure keeps the text width.
     geometry:
       - margin=2.5cm
+      - marginparwidth=0cm
+      - marginparsep=0cm
 ---
 
 ::: {.callout-important}
-This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2026.10` or later. All commands below run inside the container, from the repository root. `2026.10` is the first image with the VACASK and snp2le that the noise benches and the thermal-noise fit need, see @sec-requirements.
+This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2026.12` or later. All commands below run inside the container, from the repository root. `2026.10` is the first image with the VACASK and snp2le that the noise benches and the thermal-noise fit need, see @sec-requirements.
 :::
 
 ::: {.callout-note}
-The design and the flow are described in a paper accepted for publication at the 2026 IEEE Nordic Circuits and Systems Conference (NorCAS) [@Dorrer_2026]. This documentation follows the repository and carries more derivations and results than the paper. We happily accept [pull requests](https://github.com/iic-jku/SG13CMOS_SPARX/pulls) and [issues](https://github.com/iic-jku/SG13CMOS_SPARX/issues).
+The design and the flow are described in a paper published at the 2026 IEEE Nordic Circuits and Systems Conference (NorCAS) [@Dorrer_2026], and its preprint is available on [ResearchGate](https://www.researchgate.net/publication/418259168_SPARX_An_Open-Source_Automated_Programmatically_Generated_Frequency-Scalable_Six-Port_Receiver_in_130-nm_CMOS). This documentation follows the repository and carries more derivations and results than the paper. We happily accept [pull requests](https://github.com/iic-jku/SG13CMOS_SPARX/pulls) and [issues](https://github.com/iic-jku/SG13CMOS_SPARX/issues).
 
 © 2026 IEEE. Personal use of this material is permitted. Permission from IEEE must be obtained for all other uses, in any current or future media, including reprinting/republishing this material for advertising or promotional purposes, creating new collective works, for resale or redistribution to servers or lists, or reuse of any copyrighted component of this work in other works.
 :::
@@ -49,7 +53,7 @@ The name carries a second meaning: *SPARX* sounds like *spark*, which is *Funken
 The project has three parts:
 
 - **A chip.** A passive six-port core of one hairpin coupled-line bandpass filter (BPF), one Wilkinson power divider (WPD) and three branch-line couplers (BLC), built as embedded microstrip on TopMetal2 over a Metal5 ground plane, followed by four Schottky barrier diode (SBD) power detectors. It uses CMOS devices only, so it needs no heterojunction bipolar transistor (HBT) as earlier mm-wave six-ports did [@Laemmle_2013; @Voelkel_2018].
-- **A flow.** Layout generation with [GDSFactory](https://gdsfactory.github.io/gdsfactory) and a custom IHP Open-PDK add-on, DRC, LVS and PEX with KLayout, Magic and Netgen, EM simulation with AWS Palace, lumped-element (LE) models of the EM results with [snp2le](https://github.com/iic-jku/snp2le), and circuit simulation with ngspice and VACASK, all driven by one `Makefile` inside the IIC-OSIC-TOOLS container.
+- **A flow.** Layout generation with [GDSFactory](https://gdsfactory.github.io/gdsfactory) and a custom IHP Open-PDK add-on, DRC, LVS and PEX with KLayout, Magic and Netgen, a third DRC with gdscheck, EM simulation with AWS Palace, lumped-element (LE) models of the EM results with [snp2le](https://github.com/iic-jku/snp2le), and circuit simulation with ngspice and VACASK, all driven by one `Makefile` inside the IIC-OSIC-TOOLS container.
 - **A characterization.** The detector and the complete post-layout receiver are characterized in VACASK with harmonic balance (HB), periodic steady state (PSS) by shooting, their small-signal and noise extensions (HBAC, HBNOISE, PAC, PNOISE), and transient noise (TN). Except for HB, VACASK gained these analyses in 2026, after the tapeout.
 
 The video shows the generation of thirteen receivers from 60 GHz to 300 GHz in 20 GHz steps, which takes less than one minute.
@@ -129,19 +133,20 @@ Recommended reading on six-port receivers: the survey [@Koelpin_2010], the theor
 
 ## Requirements {#sec-requirements}
 
-Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container [@Pretl_2023; @Fath_2024], which ships the IHP Open-PDK [@Herman_2024], Xschem, ngspice, VACASK, KLayout, Magic, Netgen, kpex, GDSFactory, gds2palace, AWS Palace and snp2le. The repository follows the structure of the [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template), whose [tutorial](https://iic-jku.github.io/ihp-sg13g2-ams-chip-template/index.html) explains the folder layout and the Makefile conventions. SPARX extends it with the GDSFactory layout generator, the Palace EM flow, snp2le and the large-signal RF testbenches.
+Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container [@Pretl_2023; @Fath_2024], which ships the IHP Open-PDK [@Herman_2024], Xschem, ngspice, VACASK, KLayout, Magic, Netgen, gdscheck, kpex, GDSFactory, gds2palace, AWS Palace and snp2le. The repository follows the structure of the [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template), whose [tutorial](https://iic-jku.github.io/ihp-sg13g2-ams-chip-template/index.html) explains the folder layout and the Makefile conventions. SPARX extends it with the GDSFactory layout generator, the Palace EM flow, snp2le and the large-signal RF testbenches.
 
 | Component | Version | Needed for |
 | :--- | :--- | :--- |
-| IIC-OSIC-TOOLS | `2026.10` or later | every target |
+| IIC-OSIC-TOOLS | `2026.12` or later | every target |
 | PDK | `ihp-sg13g2` (set by `.designinit`, or `sak-pdk ihp-sg13g2`) | every target except `help` and `clean` |
 | [IHP-GDSFactory-Addon](https://github.com/iic-jku/IHP-GDSFactory-Addon) | cloned and installed into `.venv/` by `make build-pdk` | layout generation and EM targets |
 | VACASK | `1b48553` (2026-09-29) or later | the PSS bench of the detector and the NF benches of the detector and the receiver, which run `pss`, `pac` and `pnoise` |
-| snp2le | 0.1.10 or later | `LE_NOISE=thermal`, used by `make sparx-core` for the full-core fit |
+| snp2le | 0.2.2 or later | every `make snp2le` call, whose BPF and WPD fits come from the convex passive refit, and `LE_NOISE=thermal` of the full-core fit |
+| kpex, `sak-pex.sh` | kpex 0.10.0, `sak-pex.sh -k` (image `2026.11` or later) | `klayout-pex`, which runs the 2.5D engine |
 
 : Tools and versions. {#tbl-requirements tbl-colwidths="[25,40,35]"}
 
-The `2026.10` image ships VACASK `fb8cc20` and snp2le 0.1.17. The images up to `2026.09` ship older VACASK builds: `2026.09` has `hbnoise` but neither `pac` nor `pnoise`, and `2026.08` has none of the three. On such a binary the shooting analyses of the PSS bench abort, the NF benches report `pac` and `pnoise` as unknown analyses and run the rest, and VACASK still exits 0. To check a binary:
+The `2026.10` image ships VACASK `fb8cc20`, snp2le 0.1.17, kpex 0.6.8 and a `sak-pex.sh` without `-k`, so `klayout-pex` needs `2026.11`. The images up to `2026.09` ship older VACASK builds: `2026.09` has `hbnoise` but neither `pac` nor `pnoise`, and `2026.08` has none of the three. On such a binary the shooting analyses of the PSS bench abort, the NF benches report `pac` and `pnoise` as unknown analyses and run the rest, and VACASK still exits 0. To check a binary:
 
 ```sh
 strings $(which vacask) | grep -c "PNOISE periodic"    # 0 on a build without pnoise
@@ -162,7 +167,7 @@ git clone https://github.com/iic-jku/SG13CMOS_SPARX.git
 cd SG13CMOS_SPARX
 
 make help                                       # every target
-make build-top                                  # add-on, 160 GHz layout, render
+make build-top                                  # add-on, 160 GHz layout, manifest, render
 make build-layout FREQ=77 NO_FILL=1             # 77 GHz, no metal fill
 make klayout-verify CELL=sparx_powdet_sbd       # DRC, LVS, PEX of the detector
 make sim-xschem TB=sparx_wpd_le_tb_acsp_vacask  # one testbench
@@ -170,7 +175,7 @@ make regression                                 # tool and flow smoke test
 make all                                        # the complete flow
 ```
 
-`make all` runs the Palace EM solves of the three blocks (@sec-em-cost) and 21 of the 24 testbenches, all except the three passive-model transients, several hours in total. The seven-port EM solve of the full core takes about 20 times the core-hours of the three blocks and runs only with `make sparx-core` or `make all WITH_CORE=1`. `make help` lists every target, and the repository [README](https://github.com/iic-jku/SG13CMOS_SPARX#makefile-targets) documents each of them with its parameters.
+`make all` runs the Palace EM solves of the three blocks (@sec-em-cost) and 22 of the 25 testbenches, all except the three passive-model transients, several hours in total. The seven-port EM solve of the full core takes about 20 times the core-hours of the three blocks and runs only with `make sparx-core` or `make all WITH_CORE=1`. `make help` lists every target, and the repository [README](https://github.com/iic-jku/SG13CMOS_SPARX#makefile-targets) documents each of them with its parameters.
 
 ::: {.callout-warning}
 Most build outputs are committed: layouts, netlists, Palace results, Touchstone files, DRC and LVS reports, renders and simulation data. The targets overwrite them, and `make clean` deletes them, `layout/` included. Check `git status` after a run and `git restore` what you did not mean to change. `make release` defaults to `VERSION=2.0.0` and overwrites the committed release, so always pass a new `VERSION`.
@@ -184,9 +189,9 @@ Most build outputs are committed: layouts, netlists, Palace results, Touchstone 
 | `scripts/` | `six_port_gen.py` (the layout generator), `powdet_variant.py` (detector variants), `prune_pex_symbol.py`, `check_pex_ports.py`, `img2lay.py`, logo `assets/` |
 | `layout/` | generated GDS: `sparx<FREQ>_top.gds` for 60 GHz to 300 GHz, and the detector `sparx_powdet_sbd.gds` |
 | `schematic/xschem/` | detector, six-port and top-level schematics, and the symbols of the LE models |
-| `testbenches/xschem/` | 24 ngspice and VACASK testbenches, the `plot_simulations/` scripts with their `data/` and `figures/` |
+| `testbenches/xschem/` | 25 ngspice and VACASK testbenches, the `plot_simulations/` scripts with their `data/` and `figures/` |
 | `netlist/` | `schematic/`, `layout/` and `pex/` netlists of the detector, `spice/` and `spectre/` LE models from snp2le |
-| `verification/drc/`, `verification/lvs/` | DRC and LVS run folders |
+| `verification/drc/`, `verification/lvs/`, `verification/reports/` | DRC and LVS run folders, the build manifest |
 | `verification/em/` | `layout/` (EM structures), `metal_model/` (surface versus volume metal, @sec-em-metal), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/`, `stackups/` |
 | `render/`, `release/`, `doc/` | layout renders, published releases, this documentation |
 | `sscs-ose-code-a-chip/` | the Code-a-Chip notebook, see @sec-cac |
@@ -208,8 +213,9 @@ Nothing in the flow is specific to a six-port. The structure parameters live in 
 | :--- | :--- | :--- | :--- |
 | Add-on install | git, pip | `build-pdk` | `IHP/`, `.venv/` |
 | Layout generation | GDSFactory, IHP add-on | `build-layout`, `build-layout-sweep` | `layout/`, `verification/em/layout/` |
+| Build record | git | `manifest` | `verification/reports/` |
 | Render | `sak-render.py` | `render-gds` | `render/img/` |
-| DRC | KLayout, Magic | `klayout-drc`, `klayout-drc-regular`, `magic-drc` | `verification/drc/` |
+| DRC | KLayout, Magic, gdscheck | `klayout-drc`, `klayout-drc-regular`, `magic-drc`, `gdscheck-drc`, `gdscheck-drc-regular` | `verification/drc/` |
 | LVS | Xschem, KLayout, Magic, Netgen | `klayout-lvs`, `magic-lvs` | `verification/lvs/`, `netlist/schematic/`, `netlist/layout/` |
 | PEX | kpex, Magic | `klayout-pex`, `magic-pex` | `netlist/pex/` |
 | EM simulation | gds2palace, AWS Palace | `sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`, `sim-sparx-core-em` | `palace_model/` in `verification/em/` |
@@ -222,9 +228,9 @@ Nothing in the flow is specific to a six-port. The structure parameters live in 
 
 : Flow steps and their Makefile targets. {#tbl-flow tbl-colwidths="[18,22,32,28]"}
 
-![Makefile targets that `make all` runs in five stages. Each header names the folders its stage writes to, and the targets of a stage run from top to bottom. An indented target is called by the nearest target above it with less indent, a box marked ×N stands for N calls of the same target, and the second line of a box shows the parameters of the call. The dashed boxes run only with `WITH_CORE=1`, and the LVS of the top cell is not part of `make all` yet.](fig/targets_overview/targets_overview.svg){#fig-targets width=100%}
+![Makefile targets that `make all` runs in five stages. Each header names the folders its stage writes to, and the targets of a stage run from top to bottom. An indented target is called by the nearest target above it with less indent, a box marked ×N stands for N calls of the same target, and the second line of a box shows the parameters of the call. The dashed boxes run only with `WITH_CORE=1`.](fig/targets_overview/targets_overview.svg){#fig-targets width=100%}
 
-@fig-targets shows how the targets of @tbl-flow are chained. All of them live in the one top-level `Makefile`, and every arrow is a direct `$(MAKE)` call. `make all` runs the stages from left to right, so the testbenches simulate the LE models that the same run has just fitted. The two dashed boxes are the EM solve and the fit of the full core. `make all` runs them only with `WITH_CORE=1`, through `make sparx-core` after the block fits. That step also runs the two `sparx_core_tb_acsp_*` benches, which `sim-all` repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches. After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`, or those benches keep showing the core of the old layout. The top cell is drawn as `sparx*_top` because it follows the design frequency: `make all` checks `sparx160_top`, and `make all FREQ=<GHz>` the top cell of that frequency (@sec-scaling). The LVS box of the top cell is drawn ahead of the flow: `make all` runs it once top-level LVS works (@sec-issues). The figure leaves out the helper steps: `copy-sparam` after the EM runs, the schematic netlist export inside `klayout-lvs` and `magic-lvs`, and the `symbol-pex` call inside the two PEX targets.
+@fig-targets shows how the targets of @tbl-flow are chained. All of them live in the one top-level `Makefile`, and every arrow is a direct `$(MAKE)` call. `make all` runs the stages from left to right, so the testbenches simulate the LE models that the same run has just fitted. The two dashed boxes are the EM solve and the fit of the full core. `make all` runs them only with `WITH_CORE=1`, through `make sparx-core` after the block fits. That step also runs the two `sparx_core_le_tb_acsp_*` benches of the new fit, which `sim-all` repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches. After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`, or those benches keep showing the core of the old layout. The top cell is drawn as `sparx*_top` because it follows the design frequency: `make all` checks `sparx160_top`, and `make all FREQ=<GHz>` the top cell of that frequency (@sec-scaling). The LVS box of the top cell runs `klayout-lvs` and `magic-lvs` against `sparx_top_lvs.sch` (@sec-verification). The figure leaves out the helper steps: `copy-sparam` after the EM runs, the schematic netlist export inside `klayout-lvs` and `magic-lvs`, and the `symbol-pex` call inside the two PEX targets.
 
 # Programmatic Layout Generation {#sec-layout}
 
@@ -346,7 +352,7 @@ All thirteen layouts pass the KLayout DRC at `macro` level, and their EM simulat
 `make render-gds` renders the top-level GDS with `sak-render.py` into `render/img/`: all mask layers on a white and on a black background, and a TopMetal2-only view that shows the RF structures without the ground plane underneath.
 
 ::: {layout-ncol=2}
-![Taped-out layout with the Metal5 ground plane and the pinout. The termination labeled $R_1$ here is $R_4$ in the text.](fig/sparx160/sparx160_top_black_pinout.png){#fig-render-black}
+![Taped-out layout with the Metal5 ground plane and the pinout.](fig/sparx160/sparx160_top_black_pinout.png){#fig-render-black}
 
 ![Taped-out layout without the Metal5 ground plane.](fig/sparx160/sparx160_top_white_wo_M5.png){#fig-render-white}
 :::
@@ -392,8 +398,10 @@ The detector is characterized in three versions, all at the typical corner and 2
 
 ```sh
 make sim-xschem TB=sparx_powdet_sbd_tb_pss_vacask VARIANT=m16
-make sim-powdet-variants        # PSS and NF benches for m16 and m1_pex
+make sim-powdet-variants        # PSS and NF benches for m16 and m1_pex, input match of both extractions, m1_pex transient
 ```
+
+The rewrite serves the ngspice benches as well. There, `VARIANT=m1_kpex` puts in the kpex extraction instead of the Magic one, for the input match of `sparx_powdet_sbd_tb_acsp_ngspice`: $(50 - \mathrm{j}40)\ \Omega$ at 160 GHz against $(40 - \mathrm{j}25)\ \Omega$ from Magic.
 
 At tapeout in March 2026 the detector was checked with a two-tone HB sweep in VACASK. It confirmed square-law detection, $V_\mathrm{IF} \propto V_\mathrm{RF} V_\mathrm{LO}$, but says nothing about the absolute responsivity, the match, the compression or the noise. The TN, HBAC, HBNOISE, shooting PSS, PAC and PNOISE analyses that VACASK gained later in 2026 characterize the detector as a receiver front-end.
 
@@ -458,7 +466,7 @@ Every number of this section is traced to its testbench, data file and field, wi
 
 ## DRC
 
-Both flows use `sak-drc.sh` and write per-cell run folders, `verification/drc/<CELL>.klayout.drc/` with a `.lyrdb` report and `verification/drc/<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set, while Magic always runs the full rule set of its tech file.
+All three flows use `sak-drc.sh` and write per-cell run folders, `verification/drc/<CELL>.klayout.drc/` and `verification/drc/<CELL>.gdscheck.drc/` with a `.lyrdb` report and `verification/drc/<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set and the gdscheck suite, while Magic always runs the full rule set of its tech file. `DRC_JOBS` caps the KLayout processes and sets the gdscheck threads. KLayout is the sign-off deck, Magic and gdscheck give a second and a third opinion. `make all` runs all three on the power detector and the top cell, KLayout and gdscheck at `macro` level.
 
 | Check | `precheck` | `macro` (default) | `regular` |
 | :--- | :---: | :---: | :---: |
@@ -474,17 +482,22 @@ make klayout-drc                                        # top cell, DRC_LEVEL=ma
 make klayout-drc-regular                                # top cell, full rule set
 make klayout-drc CELL=sparx_powdet_sbd DRC_LEVEL=regular
 make magic-drc CELL=sparx_powdet_sbd
+make gdscheck-drc                                       # top cell, DRC_LEVEL=macro, suite core
+make gdscheck-drc-regular                               # top cell, suite main
+make gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1
 ```
 
 The 160 GHz top cell has no violations at `macro` level, and neither have the generated layouts of the other twelve frequencies. At `regular` level the 160 GHz top cell shows 33 antenna violations, which IHP waived for the March 2026 tapeout:
 
 | Rules | Count | Cause |
 | :--- | :---: | :--- |
-| `Ant.e_Metal5`, `Ant.e_TopMetal1`, `Ant.e_TopMetal2` | 24 | large RF and supply metal, the Metal5 ground plane on `vss` included, connects to the gates of the detector transistors and the dummy devices |
+| `Ant.e_Metal5`, `Ant.e_TopMetal1`, `Ant.e_TopMetal2` | 24 | large RF and supply metal, the Metal5 ground plane on `vss` included, connects to the gates of the detector dummy transistors `MMdummy1` and `MMdummy2`, which tie directly to `vss` and `vdd` |
 | `Ant.f_TopVia2` | 8 | the same nets, TopVia2 to gate area |
 | `Ant.h` | 1 | the antenna diode built into the `schottky` PCell sits in NWell, a quirk of the device cell |
 
 : Antenna violations at `regular` level, waived for the tapeout. {#tbl-antenna tbl-colwidths="[35,10,55]"}
+
+Neither of the other two engines is a sign-off, and both pass the 160 GHz top cell. gdscheck is clean at `macro` level, and its `main` suite reports 24 items of the antenna rules of @tbl-antenna. Magic is clean.
 
 ## LVS
 
@@ -495,20 +508,20 @@ make klayout-lvs CELL=sparx_powdet_sbd
 make magic-lvs CELL=sparx_powdet_sbd
 ```
 
-The power detector passes LVS in both flows. Top-level LVS is open, blocked by the `Rmetal` handling of the PDK ([IHP-Open-PDK issue 1041](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1041)).
+The power detector passes LVS in both flows. The top cell is compared against `sparx_top_lvs.sch` (`make klayout-lvs`, `make magic-lvs`). The branch-line couplers and the Wilkinson divider are one metal net at DC, so the generator draws each detector, RF and LO feed with a TopMetal2 metal resistor `lvsres` in it (the add-on cell `ihp.cells.straight_lvsres`), which gives every port its own net ([IHP-Open-PDK issue 1041](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1041)). The two `vdd` pads are separate nets on the chip and carry the labels `vdd1` and `vdd2`.
 
 ## PEX
 
 ```sh
 make magic-pex CELL=sparx_powdet_sbd               # EXT_MODE=3, full RC
-make klayout-pex CELL=sparx_powdet_sbd             # kpex with the Magic engine
+make klayout-pex CELL=sparx_powdet_sbd             # kpex 2.5D engine through sak-pex.sh -k
 ```
 
-`EXT_MODE` selects C-decoupled (1), C-coupled (2) or full-RC (3, the default) extraction. kpex has no C-decoupled mode and falls back to C-coupled for 1. The netlists land in `netlist/pex/<CELL>_<tool>_pex_<EXT_MODE>.spice`, so the modes do not overwrite each other. Both targets first rebuild the PEX symbol `schematic/xschem/<CELL>_pex.sym` from `<CELL>.sym`, reorder the subcircuit pins to match it, and finish with `scripts/check_pex_ports.py`, which fails the target if a declared port does not reach the circuit. Such a netlist simulates without a warning while the cell behaves differently.
+`EXT_MODE` selects C-decoupled (1), C-coupled (2) or full-RC (3, the default) extraction. For 1 `klayout-pex` runs kpex in its mode `C`, which replaces each coupling capacitance by its full value from both nets to the substrate. `klayout-pex` runs `sak-pex.sh -k`, which keeps the MIM capacitors as devices with their models, reduces its full-RC netlist with TICER (fewer elements, a faster simulation, and ngspice with KLU can lose the operating point of an unreduced netlist), and ties the substrate port `sub!` of the 2.5D netlist to `vss`, as Magic does. The netlists land in `netlist/pex/<CELL>_<tool>_pex_<EXT_MODE>.spice`, so the modes do not overwrite each other. Both targets first rebuild the PEX symbol `schematic/xschem/<CELL>_pex.sym` from `<CELL>.sym`, reorder the subcircuit pins to match it, and finish with `scripts/check_pex_ports.py`, which fails the target if a declared port does not reach the circuit. Such a netlist simulates without a warning while the cell behaves differently.
 
 For full-RC extraction `magic-pex` gates `extresist` by resistance, not by delay (`THRESHOLD=1000`, `MINRES=100`, `MINDELAY=0`, in m$\Omega$ and ps). A delay gate of 1 ps is 58° at 160 GHz and drops the baseband route resistances that matter for the TIA.
 
-The committed post-layout netlist `netlist/pex/sparx_powdet_sbd_magic_pex_3.spice` carries a correction: the full-RC run with this Magic version hits [magic#557](https://github.com/RTimothyEdwards/magic/issues/557) and emits the coupling capacitance twice, so the capacitance per net pair was rebuilt from a reference extraction of the same layout, as its header documents. Rerunning `make magic-pex` overwrites that correction. Against the schematic, the extraction lowers the responsivity by 5.9 %, detunes the input impedance from $(51 - \mathrm{j}10)\ \Omega$ to $(40 - \mathrm{j}25)\ \Omega$ and lowers the video bandwidth by 13 %.
+The committed post-layout netlist `netlist/pex/sparx_powdet_sbd_magic_pex_3.spice` carries a correction for [magic#557](https://github.com/RTimothyEdwards/magic/issues/557): the full-RC run it was built from emitted the coupling capacitance twice, so the capacitance per net pair was rebuilt from a reference extraction of the same layout, as its header documents. Magic 8.3.715 of the `2026.12` image no longer doubles it, but its full-RC run gives 226.7 fF in total against the 210.0 fF of the corrected netlist, and rerunning `make magic-pex` overwrites the corrected netlist that the post-layout numbers come from. Against the schematic, the extraction lowers the responsivity by 5.9 %, detunes the input impedance from $(51 - \mathrm{j}10)\ \Omega$ to $(40 - \mathrm{j}25)\ \Omega$ and lowers the video bandwidth by 13 %.
 
 # EM Simulation {#sec-em}
 
@@ -546,12 +559,12 @@ All structures are simulated as generated by the closed-form models, without any
 | Block | Ports | Results at 160 GHz |
 | :--- | :---: | :--- |
 | BLC | 4 | $\lvert S_{11} \rvert$ = -26.3 dB, through $\lvert S_{21} \rvert$ = -4.7 dB, coupled $\lvert S_{31} \rvert$ = -3.1 dB, isolation $\lvert S_{41} \rvert$ = -16.2 dB, amplitude imbalance 1.6 dB, phase difference -86.6° |
-| WPD | 3 | $\lvert S_{11} \rvert$ = -19.0 dB, $\lvert S_{21} \rvert$ = $\lvert S_{31} \rvert$ = -4.4 dB, output imbalance below 0.01 dB and 0.1°, output isolation $\lvert S_{23} \rvert$ = -7.9 dB |
+| WPD | 3 | $\lvert S_{11} \rvert$ = -42.4 dB, $\lvert S_{21} \rvert$ = $\lvert S_{31} \rvert$ = -3.4 dB, output imbalance 0.01 dB and 0.02°, output isolation $\lvert S_{23} \rvert$ = -6.8 dB |
 | BPF | 2 | $\lvert S_{11} \rvert$ = -6.2 dB, $\lvert S_{21} \rvert$ = -10.0 dB, 3 dB passband from 150 GHz to 171 GHz |
 
 : EM results of the 160 GHz blocks, de-embedded. {#tbl-em-blocks tbl-colwidths="[10,10,80]"}
 
-The BLC splits within 1.6 dB and 3.4° of the ideal quadrature, which is acceptable for six-port operation [@Laemmle_2012; @Laemmle_2013]. The resistor-less WPD isolates its outputs by 7.9 dB, close to the 6 dB of an ideal resistor-less divider. The hairpin BPF combines meanders and coupled lines, where the closed-form models reach their limits: its loss and match are the weakest results of the core, and it sits in the LO path. This motivates a hybrid strategy that keeps the closed form for the simple, frequency-scalable structures and spends EM-driven or AI-assisted optimization on the inherently complex ones.
+The BLC splits within 1.6 dB and 3.4° of the ideal quadrature, which is acceptable for six-port operation [@Laemmle_2012; @Laemmle_2013]. The resistor-less WPD isolates its outputs by 6.8 dB, close to the 6 dB of an ideal resistor-less divider. The hairpin BPF combines meanders and coupled lines, where the closed-form models reach their limits: its loss and match are the weakest results of the core, and it sits in the LO path. This motivates a hybrid strategy that keeps the closed form for the simple, frequency-scalable structures and spends EM-driven or AI-assisted optimization on the inherently complex ones.
 
 The full core is solved as one seven-port structure including all interconnects and the via stack down to $R_4$, without the probe pads. @tbl-em-core lists what a six-port receiver depends on, the amplitude and phase imbalance between the two outputs of each output coupler:
 
@@ -574,14 +587,14 @@ gds2palace models a metal either as a hollow shell with a surface impedance on e
 
 | Structure | Ports | Mesh elements | Unknowns | MPI ranks | Peak memory | Wall time |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: |
-| WPD | 3 | 34 927 | 243 286 | 12 | 3.3 GB | 5.2 min |
+| WPD | 3 | 34 272 | 238 822 | 12 | 3.6 GB | 0.9 min |
 | BLC | 4 | 79 373 | 554 366 | 12 | 6.7 GB | 21 min |
 | BPF | 2 | 109 336 | 766 820 | 12 | 8.8 GB | 20 min |
 | Core | 7 | 374 682 | 2 624 782 | 128 | 119 GB | 87 min |
 
 : Cost of the committed Palace runs, from their `palace.json`. {#tbl-em-cost}
 
-The three blocks together cost about 9 core-hours, the full core about 190, so the full-core solve is about 20 times more expensive than the blocks. The adaptive frequency sweep keeps both affordable, since it solves the full model at a few frequencies only and fills in the rest from a reduced-order model. The committed runs use no adaptive mesh refinement, so they carry no mesh-convergence evidence beyond Palace's error indicator, see @sec-issues.
+The WPD was solved on 2026-12-23 with Palace v0.20 and gds2palace 0.15 of IIC-OSIC-TOOLS `2026.12`, the BLC, BPF and core in July and August 2026 with Palace v0.17 and an older gds2palace, so the WPD's wall time does not compare with theirs. The three blocks together cost about 8 core-hours, the full core about 190, so the full-core solve is about 20 times more expensive than the blocks. The adaptive frequency sweep keeps both affordable, since it solves the full model at a few frequencies only and fills in the rest from a reduced-order model. The committed runs use no adaptive mesh refinement, so they carry no mesh-convergence evidence beyond Palace's error indicator, see @sec-issues.
 
 # Lumped-Element Models with snp2le {#sec-snp2le}
 
@@ -592,7 +605,7 @@ Feeding EM results back into circuit simulation has been the missing link of ope
 ## What It Does
 
 - **Universal mode.** A vector fit of the S-parameters [@Gustavsen_1999] with scikit-rf, synthesized into a macromodel of resistors, capacitors and controlled sources. It works for any structure and port count and reproduces the data within the fit error, but its elements have no physical meaning. SPARX uses this mode for every model. A structure-specific mode for known topologies (inductor, MIM capacitor, transmission line, Wilkinson, balun, branch-line coupler) maps every element to a physical one instead.
-- **Passivity.** A model is passive when the largest singular value of its S-matrix stays at or below one at every frequency. A non-passive model can feed a transient on its own excess energy and diverge although its AC response looks fine. snp2le enforces passivity [@Dhaene_2009] by default, and a passivity ceiling between 1.00 and 1.20 trades a bounded violation for accuracy where strict enforcement costs too much. SPARX asks for strict enforcement and needs passivity inside the fitted band of 80 GHz to 240 GHz. All four models are passive there. The WPD fit keeps a peak of 1.618 at 679 GHz, outside the band, where the enforcement cannot remove it.
+- **Passivity.** A model is passive when the largest singular value of its S-matrix stays at or below one at every frequency. A non-passive model can feed a transient on its own excess energy and diverge although its AC response looks fine. snp2le enforces passivity by default, and a passivity ceiling between 1.00 and 1.20 trades a bounded violation for accuracy where strict enforcement costs too much. When a fit of up to 100 states (ports times model order) is not passive, snp2le first tries a convex refit: it keeps the poles of the fit and solves the residues and the constant term together under the bounded-real lemma [@Coelho_2004]. Larger models get residue perturbation [@Dhaene_2009], which cannot move the constant term. SPARX asks for strict enforcement, and all four models are strictly passive at every frequency: the BPF and WPD models come from the convex refit, the BLC fit at order 8 is passive without enforcement, and the full-core fit is above the state limit.
 - **Noiseless resistors.** The resistors of a vector fit place its poles and do not model the loss of the structure, so they are emitted with `noisy=0` (understood by ngspice and VACASK). Charging their thermal noise would report noise that follows the fit order instead of the structure.
 - **Thermal noise.** With `--thermal-noise`, snp2le adds the noise the lossy passive really has, $kT(\mathbf{I} - \mathbf{S}\mathbf{S}^\mathrm{H})$ at its ports by Bosma's theorem [@Bosma_1967], as a noise generator computed from the fit itself and appended to the subcircuit without touching a signal path. It needs a strictly passive model. VACASK sees it in `noise`, `hbnoise`, `pnoise` and transient noise, ngspice in `.noise` only. @sec-thermal-noise explains the theorem.
 - **Fit range.** The fit covers the whole file by default, or a chosen sub-band, so the model order is spent where the block operates.
@@ -635,7 +648,7 @@ The fit's own resistors cannot carry this noise, since they place the poles of t
 
 ```sh
 make snp2le SNP=verification/em/s-parameter/sparx160_bpf.s2p \
-    ORDER=13 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
+    ORDER=17 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
 make snp2le SNP=verification/em/s-parameter/sparx160_core.s7p \
     ORDER=24 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_core_le.inc \
     LE_NOISE=thermal
@@ -645,9 +658,9 @@ make snp2le SNP=verification/em/s-parameter/sparx160_core.s7p \
 
 | Model | Input | Ports | Order | Noise |
 | :--- | :--- | :---: | :---: | :--- |
-| `sparx_bpf_le` | `sparx160_bpf.s2p` | 2 | 13 | noiseless |
+| `sparx_bpf_le` | `sparx160_bpf.s2p` | 2 | 17 | noiseless |
 | `sparx_wpd_le` | `sparx160_wpd.s3p` | 3 | 10 | noiseless |
-| `sparx_blc_le` | `sparx160_blc.s4p` | 4 | 6 | noiseless |
+| `sparx_blc_le` | `sparx160_blc.s4p` | 4 | 8 | noiseless |
 | `sparx_core_le` | `sparx160_core.s7p` | 7 | 24 | thermal |
 
 : The snp2le models of SPARX, each in both dialects. {#tbl-le-models tbl-colwidths="[18,40,10,10,22]"}
@@ -657,11 +670,11 @@ The six-port core exists in two models. The **composed** core, schematic `sparx_
 ![The order-24 full-core fit resimulated in VACASK, all 49 S-parameters split by excitation port (`sparx_core_le_tb_acsp_vacask`).](fig/sim/sparx_core_le_tb_acsp_vacask.png){#fig-core-fit .column-page width=100%}
 
 - The order-24 full-core fit reproduces the EM Touchstone at 160 GHz within 0.45 dB and 9.9° across all 49 S-parameters. Both extremes fall on one output-to-output coupling at -35 dB. Every other parameter is within 0.36 dB and 5°, and every one above -20 dB within 2.7°.
-- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.5°, but overestimates the RF-path amplitude imbalance by up to 2.9 dB, because it contains neither the coupling between adjacent couplers nor the interconnects. It converges better and runs faster, which makes it the design-iteration model, while the full-core fit is the sign-off model.
+- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.1°, but overestimates the RF-path amplitude imbalance by up to 2.5 dB, because it contains neither the coupling between adjacent couplers nor the interconnects. It converges better and runs faster, which makes it the design-iteration model, while the full-core fit is the sign-off model.
 - ngspice and VACASK agree within 0.001 dB on both models. That validates the two netlist dialects and nothing more, since both describe the same fit.
 - The core's thermal noise adds 0.0001 dB to the receiver noise figure, because 6 dB to 10 dB of passive loss sits in front of detectors with a 42 dB noise figure.
 
-The passive benches sweep the band of `testbenches/xschem/sim_range.inc` and `sim_range.spice`, 80 GHz to 240 GHz, the band of the EM data. Outside it a vector fit extrapolates without data, so keep the benches inside the fitted band. In the deep BPF stopband, at -55 dB and below, a comparison in dB is meaningless. Compare in the passband or on a linear scale.
+The passive benches sweep the band of `testbenches/xschem/sim_range.inc` and `sim_range.spice`, 80 GHz to 240 GHz, the band of the EM data. Outside it a vector fit extrapolates without data, so keep the benches inside the fitted band. Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, at linear errors below 0.003. Compare in the passband or on a linear scale. The BPF fit itself follows its EM within 0.07 dB down to -79 dB.
 
 # Circuit Simulation {#sec-sim}
 
@@ -684,6 +697,11 @@ Every passive model is simulated in both ngspice and VACASK, and the top-level t
 
 HB and shooting PSS compute the same periodic steady state with algorithms that share no code: HB solves for the Fourier coefficients, shooting for the initial condition that reproduces itself after one period. Agreement between the two, and between their small-signal and noise extensions, shows that a result is not an artifact of one algorithm. Transient noise shares no linearization with either.
 
+::: {.callout-tip}
+## RF Circuit Simulation in the RFIC Course
+The appendix [RF Circuit Simulation](https://iic-jku.github.io/radio-frequency-integrated-circuits/rfic.html#sec-simulation) of the JKU course Radio-Frequency Integrated Circuits explains every analysis of @tbl-analyses, from the dc operating point to PNOISE and HBNOISE, and compares them. It recommends analyses for typical RF building blocks such as LNAs, mixers, oscillators, switched-capacitor circuits and power detectors, lists the corresponding ngspice commands, and uses the SPARX power detector as its worked example. The [lecture slides](https://iic-jku.github.io/radio-frequency-integrated-circuits/slides/simulation.html) summarize it.
+:::
+
 ## Running Testbenches
 
 ```sh
@@ -698,10 +716,10 @@ make sim-view-xschem SCRIPT=plot_n_port_tb_acsp_ngspice
 | :--- | :--- | :---: |
 | Passive models, S-parameters | BPF, WPD, BLC, full-core fit and composed core, each in ngspice and VACASK | 10 |
 | Passive models, transient | stability and causality of the fits | 3 |
-| SBD power detector | two-tone HB, transfer curve, noise figure, transient noise, ngspice cross-check | 6 |
+| SBD power detector | two-tone HB, transfer curve, noise figure, transient noise, ngspice cross-check, input match | 7 |
 | Receiver and top level | receiver characterization, receiver noise figure and transient noise, top-level transients | 5 |
 
-: The 24 testbenches. {#tbl-benches tbl-colwidths="[30,55,15]"}
+: The 25 testbenches. {#tbl-benches tbl-colwidths="[30,55,15]"}
 
 The [testbench README](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/README.md) documents every bench: its analyses and settings, its findings and its limits. Some benches read the results of others, and `sim-all` runs them in the required order. The detector PSS bench runs before the detector NF bench, which reads the fitted responsivity. The receiver NF bench runs after the detector NF bench and the receiver bench. The transient-noise benches run after the NF benches whose results they check. The fits in `netlist/` must exist before any bench that includes them.
 
@@ -749,7 +767,7 @@ The noise-figure bench `sparx_top_le_tb_nf_vacask` evaluates the double-sideband
 
 # Regression and Continuous Integration {#sec-ci}
 
-`make regression` is the smoke test of the tools and the flow in the IIC-OSIC-TOOLS environment, not a design sign-off. It needs nothing but a plain container and runs `build-top` with the add-on install, `klayout-verify` and `magic-verify` of the detector, the S-parameter copy and both snp2le conversions of the WPD, and one ngspice and one VACASK WPD bench. It reuses the committed WPD Palace result. `make regression-full` adds the WPD Palace solve.
+`make regression` is the smoke test of the tools and the flow in the IIC-OSIC-TOOLS environment, not a design sign-off. It needs nothing but a plain container and runs `build-top` with the add-on install, `gdscheck-drc` of the top cell, `klayout-verify`, the gdscheck decks `cont` and `via1` and `magic-verify` of the detector, `magic-lvs` of the top cell, the S-parameter copy and both snp2le conversions of the WPD, one ngspice and one VACASK WPD bench, and the ngspice input match of the detector, checked against the committed VACASK result. It reuses the committed WPD Palace result. `make regression-full` adds `klayout-lvs` of the top cell and the WPD Palace solve.
 
 | Workflow | Trigger | What it runs |
 | :--- | :--- | :--- |
@@ -780,13 +798,13 @@ The measurement plan probes the LO and RF pads with a wafer prober and bonds the
 
 # Known Issues and Limitations {#sec-issues}
 
-- **Top-level LVS** is open, blocked by [IHP-Open-PDK issue 1041](https://github.com/IHP-GmbH/IHP-Open-PDK/issues/1041). Only the power detector has full LVS.
 - **Antenna rules.** `klayout-drc-regular` reports the 33 antenna violations IHP waived for the tapeout, see @tbl-antenna.
+- **ngspice KLU.** With `.options klu`, ngspice-47 aborts the post-layout transient of the detector, so the ngspice detector benches use the default Sparse solver ([`KNOWN_ISSUES.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/KNOWN_ISSUES.md)).
 - **Author label.** Every generated layout carries the label "SPARX 160", whatever its frequency, because the label is a fixed image, `scripts/assets/D_Kellerer.png`, placed as a committed GDS.
 - **BPF.** The closed-form models reach their limits on the meanders and coupled lines of the hairpin filter: the 160 GHz filter loses 10 dB and matches only to -6.2 dB, in the LO path. It is the block with the most to gain from optimization.
 - **No mesh-convergence study.** The committed Palace runs use element order 2 on a single mesh without adaptive refinement. The metal-model check of @sec-em-metal refined the TopMetal2 edges once, from 2 $\mu$m to 0.5 $\mu$m, which lowered the loss by 2 % to 6 %.
 - **Metal model.** The EM runs use gds2palace's surface metal model. Against volume physics the 50 $\Omega$ lines read 6 % to 14 % too lossy and the BPF about 0.5 dB, while the WPD agrees within 1 %, see @sec-em-metal.
-- **Fit extrapolation.** The fits see the EM band from 80 GHz to 240 GHz only, and they are passive inside it. Above it the WPD fit reaches a largest singular value of 1.618 at 679 GHz. The receiver benches also evaluate the core at the IF and at the LO harmonics, where the passive fit extrapolates. The detector noise figure plus the RF path loss, a composition in which the detector sees 50 $\Omega$ at every frequency, agrees with the simulated receiver within 0.3 dB, which bounds the effect at the operating point.
+- **Fit extrapolation.** The fits see the EM band from 80 GHz to 240 GHz only. They are strictly passive at every frequency, but outside the band they follow no data. The receiver benches also evaluate the core at the IF and at the LO harmonics, where the passive fit extrapolates. The detector noise figure plus the RF path loss, a composition in which the detector sees 50 $\Omega$ at every frequency, agrees with the simulated receiver within 0.3 dB, which bounds the effect at the operating point.
 - **Detector noise model.** 97 % of the detector noise comes from the flicker model of a parasitic PNP evaluated far below any characterized current, and its value depends on the BJT area scaling of the simulator build. Measurements will show how far it applies.
 - **Detector guard rings.** The substrate guard rings of the two Schottky diodes are not tied to ground by metal. The `vss` network of the full-RC extraction therefore comes out differently in every run (`extresist` reports an orphaned node), and the VACASK benches idealize that net.
 
@@ -820,9 +838,13 @@ Please cite the paper and the repository:
                and Pretl, Harald},
   title     = {{SPARX: An Open-Source, Automated, Programmatically Generated,
                Frequency-Scalable Six-Port Receiver in 130-nm CMOS}},
-  booktitle = {IEEE Nordic Circuits and Systems Conference (NorCAS)},
+  booktitle = {2026 IEEE Nordic Circuits and Systems Conference (NorCAS)},
+  address   = {Tampere, Finland},
+  publisher = {IEEE},
+  month     = oct,
   year      = {2026},
-  note      = {Accepted for publication}
+  pages     = {1--7},
+  doi       = {10.1109/NorCAS71164.2026.11791174}
 }
 
 @misc{2026_SPARX,

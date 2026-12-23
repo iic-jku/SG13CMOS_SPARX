@@ -1,6 +1,6 @@
 # SBD Power Detector: Results and Derivations
 
-This document accompanies Section IV, "SBD-Based Power Detector", of the paper S. Dorrer, D. Kellerer-Pirklbauer, G. Zachl, and H. Pretl, "SPARX: An Open-Source, Automated, Programmatically Generated, Frequency-Scalable Six-Port Receiver in 130-nm CMOS," IEEE Nordic Circuits and Systems Conference (NorCAS), 2026. Most numbers in that section are computed from the simulation data rather than read off a plot. Here each one is traced to the testbench that produces it and to the data file and field it is read from, and every equation the section uses is derived, the noise figure of Eq. (3) included.
+This document accompanies Section IV, "SBD-Based Power Detector", of the paper S. Dorrer, D. Kellerer-Pirklbauer, G. Zachl, and H. Pretl, "SPARX: An Open-Source, Automated, Programmatically Generated, Frequency-Scalable Six-Port Receiver in 130-nm CMOS," in 2026 IEEE Nordic Circuits and Systems Conference (NorCAS), Tampere, Finland, 2026, pp. 1-7, doi: [10.1109/NorCAS71164.2026.11791174](https://doi.org/10.1109/NorCAS71164.2026.11791174). Most numbers in that section are computed from the simulation data rather than read off a plot. Here each one is traced to the testbench that produces it and to the data file and field it is read from, and every equation the section uses is derived, the noise figure of Eq. (3) included.
 
 The testbenches, their analysis settings and their limits are documented in [README.md](README.md), section 3. This document does not repeat them and concentrates on the numbers.
 
@@ -607,7 +607,7 @@ The benches need VACASK `1b48553` or later, see [README, Running a testbench](RE
 make sim-xschem TB=sparx_powdet_sbd_tb_pss_vacask      # transfer curve, beta JSON
 make sim-xschem TB=sparx_powdet_sbd_tb_nf_vacask       # NEP, NF, MDS, needs the beta JSON
 make sim-xschem TB=sparx_powdet_sbd_tb_tn_lo_vacask    # transient noise against LO power, about 24 minutes
-make sim-powdet-variants                               # PSS and NF benches for m16 and m1_pex
+make sim-powdet-variants                               # PSS and NF benches for m16 and m1_pex, plus three ngspice runs
 ```
 
 The headline numbers of all three versions follow from the committed data files alone, run from the repository root:

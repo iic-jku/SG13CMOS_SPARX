@@ -113,63 +113,7 @@ rppd (2)                                   |rppd (2)
 Number of devices: 16                      |Number of devices: 16                      
 Number of nets: 10                         |Number of nets: 10                         
 ---------------------------------------------------------------------------------------
-Netlists match uniquely with property errors.
-rppd:67 vs. rppd:R2:
-Property mm_ok in circuit2 has no matching property in circuit1
-rppd:67 vs. rppd:R2:
-Property mm_ok in circuit2 has no matching property in circuit1
-rppd:56 vs. rppd:R4:
-Property mm_ok in circuit2 has no matching property in circuit1
-rppd:56 vs. rppd:R4:
-Property mm_ok in circuit2 has no matching property in circuit1
-rsil:111 vs. rsil:R1:
-Property mm_ok in circuit2 has no matching property in circuit1
-rsil:111 vs. rsil:R1:
-Property mm_ok in circuit2 has no matching property in circuit1
-rsil:52 vs. rsil:R5:
-Property mm_ok in circuit2 has no matching property in circuit1
-rsil:52 vs. rsil:R5:
-Property mm_ok in circuit2 has no matching property in circuit1
-schottky_nbl1:43 vs. schottky_nbl1:D1:
-Property w in circuit1 has no matching property in circuit2
-schottky_nbl1:43 vs. schottky_nbl1:D1:
-Property l in circuit1 has no matching property in circuit2
-schottky_nbl1:43 vs. schottky_nbl1:D1:
-Property Ny in circuit2 has no matching property in circuit1
-schottky_nbl1:43 vs. schottky_nbl1:D1:
-Property Nx in circuit2 has no matching property in circuit1
-schottky_nbl1:112 vs. schottky_nbl1:D2:
-Property w in circuit1 has no matching property in circuit2
-schottky_nbl1:112 vs. schottky_nbl1:D2:
-Property l in circuit1 has no matching property in circuit2
-schottky_nbl1:112 vs. schottky_nbl1:D2:
-Property Ny in circuit2 has no matching property in circuit1
-schottky_nbl1:112 vs. schottky_nbl1:D2:
-Property Nx in circuit2 has no matching property in circuit1
-rhigh:41 vs. rhigh:R3:
-Property mm_ok in circuit2 has no matching property in circuit1
-rhigh:41 vs. rhigh:R3:
-Property mm_ok in circuit2 has no matching property in circuit1
-sg13_lv_nmos:53 vs. sg13_lv_nmos:M1:
-Property mm_ok in circuit2 has no matching property in circuit1
-sg13_lv_nmos:2 vs. sg13_lv_nmos:M3:
-Property mm_ok in circuit2 has no matching property in circuit1
-sg13_lv_nmos:61 vs. sg13_lv_nmos:Mdummy1:
-Property mm_ok in circuit2 has no matching property in circuit1
-cap_cmim:1 vs. cap_cmim:C2:
-Property mm_ok in circuit2 has no matching property in circuit1
-cap_cmim:3 vs. cap_cmim:C3:
-Property mm_ok in circuit2 has no matching property in circuit1
-cap_cmim:38 vs. cap_cmim:C1:
-Property mm_ok in circuit2 has no matching property in circuit1
-cap_cmim:38 vs. cap_cmim:C1:
-Property mm_ok in circuit2 has no matching property in circuit1
-sg13_lv_pmos:18 vs. sg13_lv_pmos:M2:
-Property mm_ok in circuit2 has no matching property in circuit1
-sg13_lv_pmos:0 vs. sg13_lv_pmos:M4:
-Property mm_ok in circuit2 has no matching property in circuit1
-sg13_lv_pmos:7 vs. sg13_lv_pmos:Mdummy2:
-Property mm_ok in circuit2 has no matching property in circuit1
+Netlists match uniquely.
 
 Subcircuit pins:
 Circuit 1: sparx_powdet_sbd                |Circuit 2: sparx_powdet_sbd                
@@ -184,7 +128,4 @@ Cell pin lists are equivalent.
 Device classes sparx_powdet_sbd and sparx_powdet_sbd are equivalent.
 
 Final result: Circuits match uniquely.
-Property errors were found.
-
-The following cells had property errors:
- sparx_powdet_sbd
+.

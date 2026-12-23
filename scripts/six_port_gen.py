@@ -16,6 +16,7 @@ from pathlib import Path
 import gdsfactory as gf
 import ihp
 import img2lay
+import klayout.db as kdb
 import scipy
 ihp.PDK.activate()
 
@@ -60,6 +61,45 @@ def write_em_gds(component: gf.Component, filename: str, cell_name: str) -> Path
     component.write_gds(gds_path, with_metadata=False)
     print(str(gds_path))
     return gds_path
+
+
+def _placement(inst: kdb.Instance) -> tuple:
+    """Cell and transformation of an instance, equal for two copies of one placement."""
+    return (inst.cell_index, str(inst.cplx_trans), inst.na, inst.nb, str(inst.a), str(inst.b))
+
+
+def remove_duplicate_instances(component: gf.Component) -> int:
+    """Delete every instance that repeats the placement of an earlier one.
+
+    Two routes that end on the same port both draw their shared last straight,
+    so the component places it twice. KLayout merges the copies, Magic warns
+    about them.
+
+    Returns:
+        Number of deleted instances.
+    """
+    removed = 0
+    while True:
+        seen = set()
+        for inst in component.insts:
+            key = _placement(inst.instance)
+            if key in seen:
+                del component.insts[inst]
+                removed += 1
+                break
+            seen.add(key)
+        else:
+            return removed
+
+
+def check_no_duplicate_instances(gds_path: Path) -> None:
+    """Stop if a cell of the written GDS places an instance twice."""
+    layout = kdb.Layout()
+    layout.read(str(gds_path))
+    for cell in layout.each_cell():
+        placements = [_placement(inst) for inst in cell.each_inst()]
+        if len(placements) != len(set(placements)):
+            raise SystemExit(f"ERROR: cell {cell.name} of {gds_path} places an instance twice")
 
 
 def add_pad_pin(c: gf.Component, port_name: str, pad_name: str, pad_length: float ) -> None:
@@ -197,6 +237,7 @@ NOFILL_SIDE_OFFSET = 12.5  # side nofill centering offset ((110 - 85) / 2)
 RFIN_GAP = 40  # gap between BLC port and PD rfin
 RFIN_PD = 18.4 # part of the connection that is part of the PD
 PROBE_PD_GAP = 5  # gap between PD edge and probe edge
+LVSRES_LENGTH = 2  # TopMetal2 lvsres in the RF, LO and detector feeds for top-level LVS (the fixed length of IHP-GmbH/IHP-Open-PDK#1121)
 SEALRING_MARGIN = 50  # margin around circuit for sealring
 
 # Six-port network geometry
@@ -2073,6 +2114,8 @@ def powdet_sbd() -> gf.Component:
         gf.components.rectangle(size=(size_x - 10, size_y - 10), layer=ihp.tech.LAYER.Metal5nofill)
     ).center = (x, y)
 
+    # the two bias2 routes end on one via port of D2
+    remove_duplicate_instances(c)
     return c
 
 
@@ -2436,6 +2479,29 @@ port7.ymin = via_m1_m5_ref.ymin
 
 # end Six-Port em
 
+# Top-level LVS: the couplers and the divider are one metal net at DC. An lvsres in each detector feed, here and in
+# the RF and LO feeds below, gives every port its own net. The EM copy above keeps the plain lines.
+def split_for_lvs(line_ref, blc_port, **connect_args):
+    """Replace a detector feed line of the chip by one of the same length and width with an lvsres in it."""
+    width = line_ref.ports["e1"].width
+    del c.insts[line_ref]
+    split_ref = c.add_ref(
+        ihp.cells.straight_lvsres(
+            length=rfin_gap - RFIN_PD,
+            cross_section=signal_cross_section,
+            width=width,
+            lvsres_length=LVSRES_LENGTH,
+        )
+    )
+    split_ref.connect("e1", blc_port, **connect_args)
+    return split_ref
+
+
+rfin_connection_pd1 = split_for_lvs(rfin_connection_pd1, blc_1_ref.ports["e2"])
+rfin_connection_pd2 = split_for_lvs(rfin_connection_pd2, blc_1_ref.ports["e3"], allow_width_mismatch=True)
+rfin_connection_pd3 = split_for_lvs(rfin_connection_pd3, blc_2_ref.ports["e3"], allow_width_mismatch=True)
+rfin_connection_pd4 = split_for_lvs(rfin_connection_pd4, blc_2_ref.ports["e2"], allow_width_mismatch=True)
+
 r_termination_ref = c.add_ref(r_termination)
 r_termination_ref.connect("e1", via_m1_tm2_ref.ports["bottom"], allow_width_mismatch=True, allow_layer_mismatch=True)
 
@@ -2452,20 +2518,9 @@ c.add_ref(
 ).center = connection_r_termination_vss_ref.center
 
 
-connection_bpf_pad = c.add_ref(
-    ihp.cells.straight(
-        length=round(CONNECTION_LEN_BPF_PAD, 2),  # scales with frequency
-        cross_section=signal_cross_section,
-        width=ihp.cells.waveguides._calculate_width_from_Z0(
-            Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
-        ),
-    )
-)
-connection_bpf_pad.connect("e1", bandpass_filter.ports["e2"], allow_width_mismatch=True)
-
 connection_blc_pad_2 = c.add_ref(
-    ihp.cells.straight(
-        round(
+    ihp.cells.straight_lvsres(
+        length=round(
             CONNECTION_LEN_BLC_PAD + CONNECTION_LEN_BLC_EXTRA - ihp.cells.waveguides._calculate_width_from_Z0(
                 Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
             ), 2
@@ -2474,6 +2529,7 @@ connection_blc_pad_2 = c.add_ref(
         width=ihp.cells.waveguides._calculate_width_from_Z0(
             Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
         ),
+        lvsres_length=LVSRES_LENGTH,
     )
 )
 connection_blc_pad_2.connect("e1", connection_blc_pad_1.ports["e2"])
@@ -2499,12 +2555,13 @@ c.add_ref(
 c.add_ports(probe_right.ports, prefix="probe_right_")
 
 connection_bpf_pad = c.add_ref(
-    ihp.cells.straight(
+    ihp.cells.straight_lvsres(
         length=round(CONNECTION_LEN_BPF_PAD, 2),  # scales with frequency
         cross_section=signal_cross_section,
         width=ihp.cells.waveguides._calculate_width_from_Z0(
             Z0=Z0, e_r=e_r, signal_cross_section=signal_cross_section, ground_cross_section=ground_cross_section
         ),
+        lvsres_length=LVSRES_LENGTH,
     )
 )
 connection_bpf_pad.connect("e1", bandpass_filter.ports["e2"], allow_width_mismatch=True)
@@ -3176,7 +3233,8 @@ PROBE_SIGNAL_SIZE_TOP_BOTTOM = c.ports["probe_top_e1"].width  # size of the prob
 add_pad_pin(c = c, port_name="probe_top_e1", pad_name="vref1", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e2", pad_name="vout1", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e3", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
-add_pad_pin(c = c, port_name="probe_top_e4", pad_name="vdd", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
+# the two vdd pads are separate nets on the chip, each supplies one detector pair, so they carry their own names
+add_pad_pin(c = c, port_name="probe_top_e4", pad_name="vdd1", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e5", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e6", pad_name="vout2", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_top_e7", pad_name="vref2", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
@@ -3185,11 +3243,13 @@ add_pad_pin(c = c, port_name="probe_top_e7", pad_name="vref2", pad_length=PROBE_
 add_pad_pin(c = c, port_name="probe_bottom_e1", pad_name="vref4", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e2", pad_name="vout4", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e3", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
-add_pad_pin(c = c, port_name="probe_bottom_e4", pad_name="vdd", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
+add_pad_pin(c = c, port_name="probe_bottom_e4", pad_name="vdd2", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e5", pad_name="vss", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e6", pad_name="vout3", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e7", pad_name="vref3", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 
+# the vdd routes of the two detectors on each side end on one pad port
+remove_duplicate_instances(c)
 c.write_gds(top_gds_filename, with_metadata=False)
 c.show()
 
@@ -3198,6 +3258,9 @@ pd.xmin = 0
 pd.ymin = 0
 # pd.show()
 pd.write_gds(powdet_gds_filename, with_metadata=False)
+
+check_no_duplicate_instances(top_gds_filename)
+check_no_duplicate_instances(powdet_gds_filename)
 
 
 # ============================================================
