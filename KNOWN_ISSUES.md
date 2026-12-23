@@ -14,6 +14,10 @@
 
 `make gdscheck-drc` (`macro` level, suite `core`) is clean. `make gdscheck-drc-regular` (suite `main`) reports 8 `Ant.e`, 8 `Ant.f` and 8 `Ant.h` on `sparx160_top`, the rules of the table above.
 
+## DaVinci DRC
+
+`make davinci-drc` (`macro` level) is clean. `make davinci-drc-regular` reports 40 items on `sparx160_top`: the 24 `Ant.e` and 8 `Ant.f_TopVia2` of the table above and 8 `Ant.h`, where KLayout reports 1, since `regular` leaves out the extra rules of the deck.
+
 ## ngspice KLU
 
 With `.options klu`, ngspice-47 does not run the post-layout transient of the power detector (`VARIANT=m1_pex`). Gmin and source stepping fail, only the transient fallback finds the operating point, and the transient aborts at 0.109 ps with `Timestep too small ... trouble with node "vss#branch"`. The default Sparse solver finds the operating point directly and completes the run, so both ngspice detector benches run without `klu`. The raw Magic netlist fails the same way once its Schottky geometry is corrected and converges with the drawn outline geometry, so the correct diode triggers it, not the rewrite in `scripts/powdet_variant.py`. To reproduce, add `klu` to the `.options` line of `sparx_powdet_sbd_tb_ngspice` and run `make sim-xschem TB=sparx_powdet_sbd_tb_ngspice VARIANT=m1_pex` (IIC-OSIC-TOOLS nightly of 2026-11-20, IHP Open PDK `c420dc6`). Not yet reported to ngspice.
