@@ -7,5 +7,6 @@ Evidence for the issue on the convex refit of snp2le 0.2.2. This branch holds on
 - `snp2le_reports.txt`: the reports of both fits of each block, `def_*` with the defaults and `nocvx_*` with `--convex-max-states 0`, which reproduces the committed models to 5e-10.
 - `convex_refit_*.png`: |S| of the raw EM data, the committed fit and the default refit, and the error of both fits against the EM data. `convex_refit_core_composed.png` shows the composed core.
 - `plot_convex_refit.py`: writes the plots and prints the numbers of the issue, `python plot_convex_refit.py <checkout of next_release> <tree with the refit tables> <out dir>`.
+- `pr37/`: the same plots for the fits #37 merged (BPF order 17, WPD 10 on the re-solved WPD, BLC 8) against the fits before it (`b4307b6`), each fit against the raw EM data it was made from. `numbers.txt` holds the printed numbers, `python plot_pr37.py <worktree> b4307b6 939004b <out dir>` redraws them from the committed tables.
 
 All runs used IIC-OSIC-TOOLS `2026.12` (image `2a21dd4f866d`, PDK `141fa84d`).

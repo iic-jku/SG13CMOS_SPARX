@@ -1,0 +1,50 @@
+
+BPF: max |model - EM| in dB over the points with EM above -30 dB, old / PR 37
+  S11 80-240  GHz: 0.020 / 0.001 dB
+  S11 150-170 GHz: 0.020 / 0.000 dB
+  S21 80-240  GHz: 0.145 / 0.000 dB
+  S21 150-170 GHz: 0.045 / 0.000 dB
+  S22 80-240  GHz: 0.021 / 0.001 dB
+  S22 150-170 GHz: 0.021 / 0.000 dB
+
+WPD: max |model - EM| in dB over the points with EM above -30 dB, old / PR 37
+  S11 80-240  GHz: 0.016 / 0.058 dB
+  S11 150-170 GHz: 0.004 / 0.031 dB
+  S21 80-240  GHz: 0.002 / 0.012 dB
+  S21 150-170 GHz: 0.000 / 0.002 dB
+  S22 80-240  GHz: 0.007 / 0.039 dB
+  S22 150-170 GHz: 0.004 / 0.014 dB
+  S31 80-240  GHz: 0.002 / 0.012 dB
+  S31 150-170 GHz: 0.001 / 0.002 dB
+  S32 80-240  GHz: 0.014 / 0.077 dB
+  S32 150-170 GHz: 0.004 / 0.010 dB
+  S33 80-240  GHz: 0.007 / 0.038 dB
+  S33 150-170 GHz: 0.004 / 0.014 dB
+
+BLC: max |model - EM| in dB over the points with EM above -30 dB, old / PR 37
+  S11 80-240  GHz: 2.241 / 0.007 dB
+  S11 150-170 GHz: 2.241 / 0.007 dB
+  S21 80-240  GHz: 0.384 / 0.002 dB
+  S21 150-170 GHz: 0.068 / 0.000 dB
+  S22 80-240  GHz: 2.236 / 0.006 dB
+  S22 150-170 GHz: 2.236 / 0.006 dB
+  S31 80-240  GHz: 0.329 / 0.001 dB
+  S31 150-170 GHz: 0.132 / 0.001 dB
+  S32 80-240  GHz: 0.562 / 0.002 dB
+  S32 150-170 GHz: 0.562 / 0.002 dB
+  S33 80-240  GHz: 2.210 / 0.006 dB
+  S33 150-170 GHz: 2.210 / 0.006 dB
+  S41 80-240  GHz: 0.561 / 0.002 dB
+  S41 150-170 GHz: 0.561 / 0.002 dB
+  S42 80-240  GHz: 0.329 / 0.001 dB
+  S42 150-170 GHz: 0.132 / 0.001 dB
+  S43 80-240  GHz: 0.384 / 0.002 dB
+  S43 150-170 GHz: 0.068 / 0.000 dB
+  S44 80-240  GHz: 2.218 / 0.007 dB
+  S44 150-170 GHz: 2.218 / 0.007 dB
+
+Composed core at 160 GHz: amplitude imbalance (dB) and phase difference (deg), old / PR 37 / full-core EM
+  LO |S41|-|S31|: 1.68 / 1.50 / 1.90 dB, -87.9 / -87.5 / -82.9 deg
+  LO |S51|-|S61|: 1.68 / 1.50 / 1.28 dB, -87.9 / -87.5 / -82.4 deg
+  RF |S32|-|S42|: 3.63 / 3.24 / 2.96 dB, -87.5 / -86.8 / -85.4 deg
+  RF |S62|-|S52|: 3.71 / 3.37 / 0.84 dB, -98.9 / -98.1 / -102.5 deg
