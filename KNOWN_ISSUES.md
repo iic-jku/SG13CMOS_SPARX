@@ -16,7 +16,7 @@
 
 ## kpex Schematic Comparison
 
-`make klayout-pex` hands kpex the schematic netlist (`sak-pex.sh -S`). On `sparx_powdet_sbd`, kpex 0.15.0 of IIC-OSIC-TOOLS `2026.12` matches the 8 pins but no net and none of the 118 layout devices. It warns `Schematic net and device names retained from layout` and writes layout device names such as `X$1`, as the committed netlist of kpex 0.10.0 does. In the extraction of kpex the NMOS bulks sit on the substrate net `sub!` and the PMOS bulks on an n-well net of their own, where the schematic ties them to `vss` and `vdd`. The KLayout LVS of the PDK matches the same layout, and the port check of the kpex netlist passes. Not yet reported to kpex.
+`make klayout-pex` hands kpex the schematic netlist (`sak-pex.sh -S`). On `sparx_powdet_sbd`, kpex 0.15.0 of IIC-OSIC-TOOLS `2026.12` warns `Schematic net and device names retained from layout: topology or known device parameters do not match` and writes layout device names such as `X$1`, as the committed netlist of kpex 0.10.0 does. Its extraction puts the 24 NMOS bulks on the substrate net `sub!` and the 24 PMOS bulks on an n-well net of their own, where the schematic ties them to `vss` and `vdd`. Whether this is what fails the comparison is not checked. The KLayout LVS of the PDK matches the same layout, and the port check of the kpex netlist passes. Not yet reported to kpex.
 
 ## ngspice KLU
 
