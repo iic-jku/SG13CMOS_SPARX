@@ -503,7 +503,7 @@ To record the container image tag, the PDK and its commit, the version and commi
 make manifest
 ```
 
-`make build-top` runs it after `build-layout`. The sources line reads `uncommitted changes` when the `Makefile` or `scripts/` differ from the commit or hold new files, and `committed` otherwise. The top line names the top cell of `FREQ`, since the file describes only the last `build-top` and `layout/` can hold the layouts of other frequencies. It reads the image and the PDK of the shell it runs in and the add-on of `IHP/` and `.venv/`, so run it in the container of the build. Git refuses a repository that another user owns, for example one mounted from Windows into the container: the git and sources lines and the add-on commit then read `unknown`, and the message of git names the `git config --global --add safe.directory` line that allows it.
+`make build-top` runs it after `build-layout`. The `sources:` line reads `uncommitted changes` when the `Makefile` or `scripts/` differ from the commit or hold new files, and `committed` otherwise. The `top:` and `fill:` lines name the top cell of `FREQ` and the `NO_FILL` and `NO_FILL_M5` settings, since the file describes only the last `build-top` and `layout/` can hold other layouts. The `addon:` and `gdsfactory:` lines read `unknown` without the `IHP/` clone and the `.venv/` that `build-pdk` writes. It reads the image and the PDK of the shell it runs in, so run it in the container of the build. Git refuses a repository that another user owns, for example one mounted from Windows into the container: the git and sources lines then read `unknown`, and the message of git names the `git config --global --add safe.directory` line that allows it.
 
 ### Build Top Cell
 

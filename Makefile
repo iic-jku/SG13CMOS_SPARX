@@ -268,18 +268,19 @@ build-layout-sweep: ## Build frequency-scalable six-port layouts over a sweep (u
 # Sources of the layout build whose changes the sources line of manifest.txt flags
 MANIFEST_SOURCES := Makefile $(SCRIPTS_DIR)
 
-manifest: ## Record the image tag, the PDK commit, the add-on and GDSFactory versions and the git commit of the layout build in verification/reports/manifest.txt (usage: make manifest [FREQ=<GHz>])
+manifest: ## Record the image tag, the PDK commit, the add-on and GDSFactory versions and the git commit of the layout build in verification/reports/manifest.txt (usage: make manifest [FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1])
 	mkdir -p $(REPORT_DIR)/
 	@commit=$$(git rev-parse HEAD) || commit=unknown; \
 	if ! changes=$$(git status --porcelain -- $(MANIFEST_SOURCES)); then sources=unknown; \
 	elif [ -n "$$changes" ]; then sources="uncommitted changes"; else sources=committed; fi; \
 	{ echo "image: $${IIC_OSIC_TOOLS_VERSION:-unknown}"; \
 	  echo "pdk: $(PDK) $$(cat $(PDK_ROOT)/$(PDK)/COMMIT || echo unknown)"; \
-	  echo "addon: $$(. .venv/bin/activate && python3 -c 'from importlib.metadata import version; print(version("ihp"))' || echo unknown) $$(if [ -d IHP/.git ]; then git -C IHP rev-parse HEAD || echo unknown; else echo unknown; fi)"; \
-	  echo "gdsfactory: $$(. .venv/bin/activate && python3 -c 'from importlib.metadata import version; print(version("gdsfactory"))' || echo unknown)"; \
+	  echo "addon: $$(.venv/bin/python3 -c 'from importlib.metadata import version; print(version("ihp"))' 2>/dev/null || echo unknown) $$(if [ -d IHP/.git ]; then git -C IHP rev-parse HEAD || echo unknown; else echo unknown; fi)"; \
+	  echo "gdsfactory: $$(.venv/bin/python3 -c 'from importlib.metadata import version; print(version("gdsfactory"))' 2>/dev/null || echo unknown)"; \
 	  echo "git: $$commit"; \
 	  echo "sources: $$sources"; \
 	  echo "top: $(TOP)"; \
+	  echo "fill: NO_FILL=$(NO_FILL) NO_FILL_M5=$(NO_FILL_M5)"; \
 	} > $(REPORT_DIR)/manifest.txt
 	cat $(REPORT_DIR)/manifest.txt
 .PHONY: manifest
