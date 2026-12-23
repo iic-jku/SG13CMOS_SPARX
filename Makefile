@@ -221,7 +221,7 @@ help: ## Show this help message
 	@echo 'EM sim: solves the structures written by build-layout to $(EM_LAY_DIR), so run build-layout first.'
 	@echo 'EM sim: NP=<procs> Z0=<Ohms> SIGNAL_CROSS_SECTION=<metal> GROUND_CROSS_SECTION=<metal> are the port settings of the solve.'
 	@echo 'view-em-sim: FILE_NAME=<name_with_extension>. copy-sparam: SPARAM=<em_run_name>. release: VERSION=<version>.'
-	@echo 'regression is the fast tool/flow smoke test (committed EM result, Magic LVS of the top cell). regression-full also runs the KLayout LVS of the top cell and the WPD AWS Palace EM solve.'
+	@echo 'regression is the fast tool/flow smoke test (committed EM result, gdscheck DRC and Magic LVS of the top cell). regression-full also runs the KLayout LVS of the top cell and the WPD AWS Palace EM solve.'
 	@echo 'ADDON_BRANCH defaults to main. Selects the branch of the GDSFactory PDK add-on that build-pdk installs.'
 	@echo 'WITH_CORE defaults to 0. Set to 1 to run sparx-core (seven-port core EM, long runtime) inside all, before sim-all.'
 	@echo 'VERSION defaults to $(VERSION). Used by the release target.'
@@ -702,6 +702,8 @@ FULL_REGRESSION ?= 0
 regression: ## Regression test target for IIC-OSIC-TOOLS (usage: make regression [FULL_REGRESSION=1])
 # 	GDSFactory programmatic six-port layout generation
 	$(MAKE) build-top
+# 	gdscheck DRC of the top cell this run built, so that a PDK or tool update that breaks the layout or a rule deck fails the regression.
+	$(MAKE) gdscheck-drc
 # 	KLayout DRC, LVS, and kpex PEX of the power-detector cell.
 	$(MAKE) klayout-verify CELL=$(POWDET)
 # 	gdscheck DRC of rule decks the power-detector cell passes, so that a broken gdscheck fails the regression.

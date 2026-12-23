@@ -1012,7 +1012,8 @@ This project's own continuous integration runs the full variant: the [`regressio
 To keep the runtime low while still covering most of the toolchain, the regression makes the following trade-offs:
 
 - Only the small `sparx_powdet_sbd` power-detector cell is fully verified. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic DRC, Magic + Netgen LVS, and Magic PEX are run. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
-- The six-port top cell `sparx160_top` gets LVS only, against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes 6 to 30 minutes (depending on the load of the host) and 5 GB of memory, so only `regression-full` runs it.
+- The six-port top cell `sparx160_top` gets the gdscheck DRC at `macro` level (suite `core`), which takes under a minute, so a PDK or tool update that breaks the layout or a rule deck fails the regression. Its KLayout DRC took 11 minutes on the `2026.12` image, which would double the run time of `regression`, so only `make all` runs it.
+- The top cell gets LVS against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes 6 to 30 minutes (depending on the load of the host) and 5 GB of memory, so only `regression-full` runs it.
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
 - The layout is generated at a single frequency (160 GHz). No frequency sweep is run.
@@ -1026,7 +1027,8 @@ The following tools and flows are checked:
 | Build record (image, PDK, add-on, GDSFactory and git commit) | `manifest` (via `build-top`) |
 | `sak-render.py` (GDS-to-image rendering) | `render-gds` (via `build-top`) |
 | Xschem netlisting, KLayout DRC, KLayout LVS, KLayout PEX | `klayout-verify CELL=sparx_powdet_sbd` |
-| gdscheck DRC (`sak-drc.sh -g`) | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
+| gdscheck DRC (`sak-drc.sh -g`) of the top cell, suite `core` | `gdscheck-drc` (`CELL=sparx160_top`) |
+| gdscheck DRC of selected rule decks | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
 | Xschem netlisting, Magic DRC, Magic + Netgen LVS, Magic PEX | `magic-verify CELL=sparx_powdet_sbd` |
 | Xschem netlisting, Magic + Netgen LVS of the top cell with `lvsres` | `magic-lvs` (`CELL=sparx160_top`) |
 | Xschem netlisting, KLayout LVS of the top cell with `lvsres` | `klayout-lvs` (`CELL=sparx160_top`, `regression-full` only) |
