@@ -141,7 +141,7 @@ make sim-xschem TB=sparx_core_le_tb_acsp_vacask
 **Limits.**
 
 - `sim_range.{inc,spice}` claims to be auto-generated but `make snp2le` does not regenerate it. If the fit band is changed, both files must be edited by hand, otherwise the benches sweep outside the band the fit ever saw, where a vector fit extrapolates confidently and wrongly.
-- Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, while the linear error stays below 0.003. Compare in the passband, or compare linear. The BPF fit itself follows its EM within 0.06 dB down to -79 dB.
+- Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, while the linear error stays below 0.003. Compare in the passband, or compare linear. The BPF fit itself follows its EM within 0.07 dB down to -79 dB.
 - The fitted resistors are emitted noiseless on purpose, since their noise would follow the fit and not the structure, so the BPF, WPD and BLC models carry no noise and must not be used for a noise budget of the passives. The full-core fit carries the core's thermal noise instead, from a generator snp2le adds with `--thermal-noise`, and it adds 0.0001 dB to the receiver noise figure, see [the receiver noise figure](#42-receiver-noise-figure-from-four-noise-estimates).
 
 ## 2. Passive models, transient

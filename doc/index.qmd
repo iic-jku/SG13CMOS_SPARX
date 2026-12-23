@@ -594,7 +594,7 @@ gds2palace models a metal either as a hollow shell with a surface impedance on e
 
 : Cost of the committed Palace runs, from their `palace.json`. {#tbl-em-cost}
 
-The WPD was solved on 2026-12-23 with Palace v0.20 of IIC-OSIC-TOOLS `2026.12`, the BLC, BPF and core in July and August 2026 with Palace v0.17, so the WPD's wall time does not compare with theirs. The three blocks together cost about 8 core-hours, the full core about 190, so the full-core solve is about 20 times more expensive than the blocks. The adaptive frequency sweep keeps both affordable, since it solves the full model at a few frequencies only and fills in the rest from a reduced-order model. The committed runs use no adaptive mesh refinement, so they carry no mesh-convergence evidence beyond Palace's error indicator, see @sec-issues.
+The WPD was solved on 2026-12-23 with Palace v0.20 and gds2palace 0.15 of IIC-OSIC-TOOLS `2026.12`, the BLC, BPF and core in July and August 2026 with Palace v0.17 and an older gds2palace, so the WPD's wall time does not compare with theirs. The three blocks together cost about 8 core-hours, the full core about 190, so the full-core solve is about 20 times more expensive than the blocks. The adaptive frequency sweep keeps both affordable, since it solves the full model at a few frequencies only and fills in the rest from a reduced-order model. The committed runs use no adaptive mesh refinement, so they carry no mesh-convergence evidence beyond Palace's error indicator, see @sec-issues.
 
 # Lumped-Element Models with snp2le {#sec-snp2le}
 
@@ -674,7 +674,7 @@ The six-port core exists in two models. The **composed** core, schematic `sparx_
 - ngspice and VACASK agree within 0.001 dB on both models. That validates the two netlist dialects and nothing more, since both describe the same fit.
 - The core's thermal noise adds 0.0001 dB to the receiver noise figure, because 6 dB to 10 dB of passive loss sits in front of detectors with a 42 dB noise figure.
 
-The passive benches sweep the band of `testbenches/xschem/sim_range.inc` and `sim_range.spice`, 80 GHz to 240 GHz, the band of the EM data. Outside it a vector fit extrapolates without data, so keep the benches inside the fitted band. Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, at linear errors below 0.003. Compare in the passband or on a linear scale. The BPF fit itself follows its EM within 0.06 dB down to -79 dB.
+The passive benches sweep the band of `testbenches/xschem/sim_range.inc` and `sim_range.spice`, 80 GHz to 240 GHz, the band of the EM data. Outside it a vector fit extrapolates without data, so keep the benches inside the fitted band. Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, at linear errors below 0.003. Compare in the passband or on a linear scale. The BPF fit itself follows its EM within 0.07 dB down to -79 dB.
 
 # Circuit Simulation {#sec-sim}
 
