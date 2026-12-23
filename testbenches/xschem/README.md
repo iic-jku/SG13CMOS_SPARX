@@ -114,9 +114,9 @@ ngspice is also used for the top-level transients, as an independent integrator 
 
 | testbench | DUT | ports |
 |---|---|---|
-| `sparx_bpf_le_tb_acsp_ngspice`<br>`sparx_bpf_le_tb_acsp_vacask` | hairpin bandpass filter fit, order 13 | 2 |
+| `sparx_bpf_le_tb_acsp_ngspice`<br>`sparx_bpf_le_tb_acsp_vacask` | hairpin bandpass filter fit, order 17 | 2 |
 | `sparx_wpd_le_tb_acsp_ngspice`<br>`sparx_wpd_le_tb_acsp_vacask` | Wilkinson divider fit, order 10 | 3 |
-| `sparx_blc_le_tb_acsp_ngspice`<br>`sparx_blc_le_tb_acsp_vacask` | branch-line coupler fit, order 6 | 4 |
+| `sparx_blc_le_tb_acsp_ngspice`<br>`sparx_blc_le_tb_acsp_vacask` | branch-line coupler fit, order 8 | 4 |
 | `sparx_core_le_tb_acsp_ngspice`<br>`sparx_core_le_tb_acsp_vacask` | **single fit of the whole core**, order 24 | 7 |
 | `sparx_core_tb_acsp_ngspice`<br>`sparx_core_tb_acsp_vacask` | **composition** of BPF, WPD and three BLCs | 7 |
 
@@ -135,13 +135,13 @@ make sim-xschem TB=sparx_core_le_tb_acsp_vacask
 **Findings.**
 
 - The order-24 full-core fit reproduces the EM Touchstone at 160 GHz within 0.45 dB and 9.9 degrees across all 49 S-parameters. Both extremes fall on one output-to-output coupling at -35 dB. Every other parameter is within 0.36 dB and 5 degrees, and every one above -20 dB within 2.7 degrees.
-- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.5 degrees, but overestimates the RF-path amplitude imbalance by up to 2.9 dB, because it contains neither the coupling between adjacent couplers nor the interconnects between the blocks.
+- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.1 degrees, but overestimates the RF-path amplitude imbalance by up to 2.5 dB, because it contains neither the coupling between adjacent couplers nor the interconnects between the blocks.
 - ngspice and VACASK agree within 0.001 dB on both models.
 
 **Limits.**
 
 - `sim_range.{inc,spice}` claims to be auto-generated but `make snp2le` does not regenerate it. If the fit band is changed, both files must be edited by hand, otherwise the benches sweep outside the band the fit ever saw, where a vector fit extrapolates confidently and wrongly.
-- A dB comparison against the Touchstone is meaningless in the filter stopband notches, where the level is -55 dB to -66 dB and a slightly shifted notch costs tens of dB while the linear error stays below 0.08. Compare in the passband, or compare linear.
+- Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, while the linear error stays below 0.003. Compare in the passband, or compare linear. The BPF fit itself follows its EM within 0.07 dB down to -79 dB.
 - The fitted resistors are emitted noiseless on purpose, since their noise would follow the fit and not the structure, so the BPF, WPD and BLC models carry no noise and must not be used for a noise budget of the passives. The full-core fit carries the core's thermal noise instead, from a generator snp2le adds with `--thermal-noise`, and it adds 0.0001 dB to the receiver noise figure, see [the receiver noise figure](#42-receiver-noise-figure-from-four-noise-estimates).
 
 ## 2. Passive models, transient

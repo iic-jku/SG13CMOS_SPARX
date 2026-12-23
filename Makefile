@@ -157,7 +157,7 @@ CORE_EM_NAME := sparx$(FREQ)_core
 # S-parameter to lumped element netlist conversion with snp2le (the raw EM result)
 # Override with: make snp2le SNP=<file.sNp> ORDER=<N> LE_FORMAT=<spice|spectre> LE_OUT=<output_path> LE_NOISE=<noiseless|thermal>
 SNP ?= $(EM_SPARAM_DIR)/$(BPF_EM_NAME).s2p
-ORDER ?= 13
+ORDER ?= 17
 LE_FORMAT ?= spice
 LE_OUT ?= netlist/spice/sparx_bpf_le.spice
 # noiseless: the fit's resistors carry noisy=0. thermal: snp2le --thermal-noise adds the passive's own
@@ -512,7 +512,6 @@ copy-sparam: ## Copy the raw and de-embedded Touchstone files of an EM run to ve
 # Netlist Conversion Target
 snp2le: ## Convert an S-parameter Touchstone file to a lumped element netlist via a universal fit (usage: make snp2le SNP=<file.sNp> [ORDER=<N>] [LE_FORMAT=<spice|spectre>] [LE_OUT=<path>] [LE_NOISE=<noiseless|thermal>])
 	@if [ -z "$(SNP)" ]; then echo "ERROR: set the input Touchstone file, e.g. make snp2le SNP=verification/em/s-parameter/sparx160_blc.s4p"; exit 1; fi
-# 	--convex-max-states 0 keeps the passivity enforcement that wrote the committed models, the default convex refit of snp2le 0.2 changes the block fits
 	case "$(LE_FORMAT)" in \
 		spice)   SNP2LE_FORMAT=ngspice; DEFAULT_OUT=$(NET_SPICE_DIR)/$$(basename $(SNP) | sed -E 's/\.s[0-9]+p$$//I')_le.spice ;; \
 		spectre) SNP2LE_FORMAT=vacask;  DEFAULT_OUT=$(NET_SPECTRE_DIR)/$$(basename $(SNP) | sed -E 's/\.s[0-9]+p$$//I')_le.inc ;; \
@@ -526,7 +525,7 @@ snp2le: ## Convert an S-parameter Touchstone file to a lumped element netlist vi
 	OUT="$(LE_OUT)"; \
 	if [ -z "$$OUT" ]; then OUT="$$DEFAULT_OUT"; fi; \
 	mkdir -p "$$(dirname "$$OUT")"; \
-	snp2le -b convert $(SNP) --mode universal --order $(ORDER) --convex-max-states 0 --format $$SNP2LE_FORMAT $$NOISE_FLAG -o "$$OUT"
+	snp2le -b convert $(SNP) --mode universal --order $(ORDER) --format $$SNP2LE_FORMAT $$NOISE_FLAG -o "$$OUT"
 .PHONY: snp2le
 # ================================================================================================
 
@@ -662,12 +661,12 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 	$(MAKE) copy-sparam SPARAM=$(WPD_EM_NAME)
 	$(MAKE) copy-sparam SPARAM=$(BLC_EM_NAME)
 # 	Raw S-parameter to lumped element netlist conversion (SPICE and Spectre) for BPF, WPD, BLC
-	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BPF_EM_NAME).s2p ORDER=13 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
-	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BPF_EM_NAME).s2p ORDER=13 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_bpf_le.inc
+	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BPF_EM_NAME).s2p ORDER=17 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
+	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BPF_EM_NAME).s2p ORDER=17 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_bpf_le.inc
 	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(WPD_EM_NAME).s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
 	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(WPD_EM_NAME).s3p ORDER=10 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_wpd_le.inc
-	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BLC_EM_NAME).s4p ORDER=6 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_blc_le.spice
-	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BLC_EM_NAME).s4p ORDER=6 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_blc_le.inc
+	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BLC_EM_NAME).s4p ORDER=8 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_blc_le.spice
+	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BLC_EM_NAME).s4p ORDER=8 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_blc_le.inc
 # 	Optional six-port core EM flow, run only when WITH_CORE=1.
 	$(if $(filter 1,$(WITH_CORE)),$(MAKE) sparx-core)
 # 	Xschem testbench simulations
