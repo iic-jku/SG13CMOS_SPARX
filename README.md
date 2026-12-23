@@ -374,7 +374,7 @@ At the top level, `make all` runs five stages in this order:
 1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), records the image, the PDK, the add-on and the git commit of the build in `verification/reports/manifest.txt` (`manifest`), and renders the top-level GDS (`render-gds`).
 2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its Magic DRC, LVS and PEX. Then `klayout-drc`, `gdscheck-drc` (both `DRC_LEVEL=macro`) and `magic-drc` check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
 3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`.
-4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 13 (BPF), 10 (WPD) and 6 (BLC).
+4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 17 (BPF), 10 (WPD) and 8 (BLC).
 5. **Circuit simulation**: `sim-all` runs 22 of the 25 testbenches, all except the three transients of the passive LE models. With the power-detector design variants (`sim-powdet-variants`) and the post-layout runs of the receiver benches, these are 31 simulations.
 
 The simulations run last, so the block benches and the composed-core benches use the LE models that the same invocation has just fitted.
@@ -851,10 +851,10 @@ make copy-sparam SPARAM=sparx160_blc
 
 ### S-Parameter to Lumped Element Netlist Conversion
 
-Converts an S-parameter Touchstone file into a lumped element (LE) netlist with [snp2le](https://github.com/iic-jku/snp2le). The conversion performs a universal rational fit of the given order and writes a passivity-enforced `.subckt` model that can be resimulated in place of the full EM S-parameter model. The raw EM results (`sparx<FREQ>_<structure>.sNp`, see `copy-sparam`) are used as input. The target passes `--convex-max-states 0`: snp2le 0.2.2 of the `2026.12` image refits models of up to 100 states (ports times order) with a convex passive refit by default, which changes the BPF, WPD and BLC fits, and with the switch it reproduces the committed models.
+Converts an S-parameter Touchstone file into a lumped element (LE) netlist with [snp2le](https://github.com/iic-jku/snp2le). The conversion performs a universal rational fit of the given order and writes a passivity-enforced `.subckt` model that can be resimulated in place of the full EM S-parameter model. The raw EM results (`sparx<FREQ>_<structure>.sNp`, see `copy-sparam`) are used as input. snp2le 0.2.2 makes a fit of up to 100 states (ports times order) passive with a convex refit by default, which the committed BPF and WPD models come from.
 
 - `SNP` is the input Touchstone file (default: the raw BPF EM result `verification/em/s-parameter/sparx160_bpf.s2p`).
-- `ORDER` sets the maximum model order (number of poles) of the universal fit (default: `13`).
+- `ORDER` sets the maximum model order (number of poles) of the universal fit (default: `17`).
 - `LE_FORMAT` selects the output dialect: `spice` (ngspice, `.spice`) or `spectre` (VACASK, `.inc`) (default: `spice`).
 - `LE_OUT` sets the output netlist path, which also names the `.subckt` (default: `netlist/spice/sparx_bpf_le.spice`). If set to an empty value, it falls back to `netlist/spice/<name>_le.spice` for `spice` or `netlist/spectre/<name>_le.inc` for `spectre`, where `<name>` is the input file name without its Touchstone extension.
 - `LE_NOISE` selects the noise of the model: `noiseless` emits the fit's resistors with `noisy=0`, since their noise would follow the fit and not the structure, and `thermal` (snp2le `--thermal-noise`) adds the thermal noise of the passive itself, kT(I - S S<sup>H</sup>) at its ports, as a generator computed from the fit (default: `noiseless`). `thermal` needs an snp2le newer than 0.1.9.
@@ -862,9 +862,9 @@ Converts an S-parameter Touchstone file into a lumped element (LE) netlist with 
 Running `make snp2le` without arguments reproduces the BPF conversion (first example below). The commands used to generate the LE netlists in `netlist/spice/` are (`LE_FORMAT=spectre` and an `.inc` path in `netlist/spectre/` for the VACASK ones):
 
 ```sh
-make snp2le SNP=verification/em/s-parameter/sparx160_bpf.s2p ORDER=13 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
+make snp2le SNP=verification/em/s-parameter/sparx160_bpf.s2p ORDER=17 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
 make snp2le SNP=verification/em/s-parameter/sparx160_wpd.s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
-make snp2le SNP=verification/em/s-parameter/sparx160_blc.s4p ORDER=6 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_blc_le.spice
+make snp2le SNP=verification/em/s-parameter/sparx160_blc.s4p ORDER=8 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_blc_le.spice
 make snp2le SNP=verification/em/s-parameter/sparx160_core.s7p ORDER=24 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_core_le.spice LE_NOISE=thermal
 ```
 

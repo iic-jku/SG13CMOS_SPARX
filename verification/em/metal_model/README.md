@@ -160,7 +160,7 @@ On SPARX's mesh the three errors cancel for the 2.5 µm arms and add up for the 
 
 ### WPD
 
-On SPARX's model the WPD at 160 GHz has S11 -44.0 dB, S21 -3.37 dB and dissipates 8.0 % (0.36 dB), the same as the full adaptive sweep on the current GDS (the committed WPD result predates the port move of `914c021`, see `ToDo.md`).
+On SPARX's model the WPD at 160 GHz has S11 -44.0 dB, S21 -3.37 dB and dissipates 8.0 % (0.36 dB), the same as the full adaptive sweep on the current GDS. The committed WPD result, solved again on 2026-12-23 in the `2026.12` image, gives S21 -3.37 dB, S11 -42.7 dB and 7.8 % (0.35 dB).
 Most of its loss is in the 2.5 µm arms, whose line loss on SPARX's mesh matches volume physics within 1 %, so the metal model changes nothing measurable for the WPD.
 
 ### BPF
@@ -194,7 +194,7 @@ SPARX stays on the surface model because:
 - **The WPD is right as it is**, within 1 %.
 - **A volume solve cannot run on the hosts available** with the gds2palace 0.8.0 of the current image. It needs several times their memory, and a coarse one reads too low. The skin-layer model of 0.9.0 is untried.
 - **No cheaper model is closer everywhere.** `External` on Metal5 alone brings the 7.2 µm lines to 0.96 / 1.04 / 1.06 but the 2.5 µm arms to 0.89 / 0.96 / 0.99. Refining TopMetal2 as well reads both widths low.
-- **Switching touches everything downstream.** All four EM results, the snp2le fits (including the accepted WPD passivity), the testbenches, the documentation numbers and the paper figures would change together.
+- **Switching touches everything downstream.** All four EM results, the snp2le fits, the testbenches, the documentation numbers and the paper figures would change together.
 
 What the committed numbers mean until then: the BPF is about 0.5 dB too lossy in its passband, the 50 Ohm lines 6 to 14 % (80 to 240 GHz), the WPD is within 1 %.
 

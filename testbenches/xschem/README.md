@@ -114,9 +114,9 @@ ngspice is also used for the top-level transients, as an independent integrator 
 
 | testbench | DUT | ports |
 |---|---|---|
-| `sparx_bpf_le_tb_acsp_ngspice`<br>`sparx_bpf_le_tb_acsp_vacask` | hairpin bandpass filter fit, order 13 | 2 |
+| `sparx_bpf_le_tb_acsp_ngspice`<br>`sparx_bpf_le_tb_acsp_vacask` | hairpin bandpass filter fit, order 17 | 2 |
 | `sparx_wpd_le_tb_acsp_ngspice`<br>`sparx_wpd_le_tb_acsp_vacask` | Wilkinson divider fit, order 10 | 3 |
-| `sparx_blc_le_tb_acsp_ngspice`<br>`sparx_blc_le_tb_acsp_vacask` | branch-line coupler fit, order 6 | 4 |
+| `sparx_blc_le_tb_acsp_ngspice`<br>`sparx_blc_le_tb_acsp_vacask` | branch-line coupler fit, order 8 | 4 |
 | `sparx_core_le_tb_acsp_ngspice`<br>`sparx_core_le_tb_acsp_vacask` | **single fit of the whole core**, order 24 | 7 |
 | `sparx_core_tb_acsp_ngspice`<br>`sparx_core_tb_acsp_vacask` | **composition** of BPF, WPD and three BLCs | 7 |
 
@@ -135,7 +135,7 @@ make sim-xschem TB=sparx_core_le_tb_acsp_vacask
 **Findings.**
 
 - The order-24 full-core fit reproduces the EM Touchstone at 160 GHz within 0.45 dB and 9.9 degrees across all 49 S-parameters. Both extremes fall on one output-to-output coupling at -35 dB. Every other parameter is within 0.36 dB and 5 degrees, and every one above -20 dB within 2.7 degrees.
-- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.5 degrees, but overestimates the RF-path amplitude imbalance by up to 2.9 dB, because it contains neither the coupling between adjacent couplers nor the interconnects between the blocks.
+- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.1 degrees, but overestimates the RF-path amplitude imbalance by up to 2.5 dB, because it contains neither the coupling between adjacent couplers nor the interconnects between the blocks.
 - ngspice and VACASK agree within 0.001 dB on both models.
 
 **Limits.**

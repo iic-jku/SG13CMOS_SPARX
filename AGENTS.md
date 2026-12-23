@@ -53,7 +53,7 @@ make klayout-drc                                 # top cell at DRC_LEVEL=macro
 make gdscheck-drc                                # top cell at DRC_LEVEL=macro, suite core
 make sim-wpd-em                                  # Palace EM of the WPD (sim-blc-em, sim-bpf-em likewise)
 make copy-sparam SPARAM=sparx160_wpd             # Palace output to verification/em/s-parameter/
-make snp2le SNP=verification/em/s-parameter/sparx160_wpd_deembedded.s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
+make snp2le SNP=verification/em/s-parameter/sparx160_wpd.s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
 make sim-xschem TB=sparx_wpd_le_tb_acsp_vacask   # one testbench, simulator from the name suffix
 make regression                                  # tool/flow smoke test, reuses the committed WPD EM result
 ```
@@ -72,7 +72,7 @@ make regression                                  # tool/flow smoke test, reuses 
 - The EM port settings `SIGNAL_CROSS_SECTION`, `GROUND_CROSS_SECTION` and `Z0` are passed to `palace_sim.py`, not read from the layout. They must match `signal_cross_section`, `ground_cross_section` and `Z0` in `six_port_gen.py`.
 - The Palace process stackup comes from the PDK (`$PDK_ROOT/$PDK/libs.tech/palace/XML_stackup/legacy/`, or `workflow/` in PDKs that pin a gds2palace from before 2026-09-26) and is not vendored here. The drivers look in both folders. `verification/em/stackups/README.md` describes the options.
 - The EM drivers use gds2palace's surface metal model (no `filled_metals`, no `External` on the `Conductivity` boundaries). `verification/em/metal_model/README.md` records why and what it costs in accuracy. Read it before changing either setting.
-- snp2le fits the raw EM results (`sparx<FREQ>_<block>.sNp`, not `*_deembedded.sNp`), the full core in `sparx-core` with `LE_NOISE=thermal` (the core's thermal noise). The fit orders in use are in the `all` and `sparx-core` targets (BPF 13, WPD 10, BLC 6, core 24). The models only need to be passive inside the fitted 80 to 240 GHz band: the WPD fit reaches σ_max 1.618 at 679 GHz, and that is accepted. `make snp2le` passes `--convex-max-states 0`, since the default convex refit of snp2le 0.2 changes the three block fits.
+- snp2le fits the raw EM results (`sparx<FREQ>_<block>.sNp`, not `*_deembedded.sNp`), the full core in `sparx-core` with `LE_NOISE=thermal` (the core's thermal noise). The fit orders in use are in the `all` and `sparx-core` targets (BPF 17, WPD 10, BLC 8, core 24), chosen by a sweep of every order cap (#34). All four models are strictly passive at every frequency: snp2le 0.2.2 makes the BPF and WPD fits passive with its convex refit, which runs by default up to 100 states (ports times order), and the BLC fit at order 8 needs no enforcement.
 - Testbench names end in `_ngspice` or `_vacask`, which selects the netlist format and the simulator in `sim-xschem`. VACASK runs with `-sp`, so `sim-xschem` calls the postprocess scripts itself by name pattern: a new kind of `_vacask` testbench needs its line there, as does an `_ngspice` testbench with a check script (`sparx_powdet_sbd_tb_acsp_ngspice`).
 - Power-detector variants (`VARIANT=m16`, `VARIANT=m1_pex`, and `VARIANT=m1_kpex` for ngspice only) are rewritten from the emitted VACASK or ngspice netlist by `scripts/powdet_variant.py` and run in `testbenches/xschem/simulations/<VARIANT>/`.
 - ngspice runs headless with `-b`, so `plot` commands in a `.control` block do nothing. Testbenches export their results to `testbenches/xschem/plot_simulations/data/`, and `make sim-view-xschem SCRIPT=<script>` plots them.
@@ -84,6 +84,7 @@ make regression                                  # tool/flow smoke test, reuses 
 - Most build outputs are committed (GDS, netlists, Palace results, Touchstone files, reports, renders). Targets overwrite them, and `make clean` deletes them, `layout/` included. Check `git status` after a run, commit only what the change needs, and `git restore` the rest.
 - After `make clean`, `make regression` fails at `copy-sparam` until the WPD Palace result is restored or regenerated with `make sim-wpd-em`. The seven-port core result only comes back with `make sparx-core`.
 - `make snp2le` without `LE_OUT=` writes to `netlist/spice/sparx_bpf_le.spice`, whatever `SNP` is. Pass `LE_OUT=<path>`, or `LE_OUT=` (empty) for a name derived from the input.
+- The convex refit's last digits follow the thread count of its solver, which is the CPU count of the host: from 1 to 32 threads the BPF fit moves by up to 1e-7 in S, the WPD fit not at all. A rerun of the BPF fit on another host therefore rewrites its netlists and bench tables without a change of the model.
 - `make release` defaults to `VERSION=2.0.0` and overwrites the committed `release/v.2.0.0/`. Never run it without an explicit new `VERSION`.
 - `make klayout-drc-regular` reports antenna violations that IHP waived for the tapeout (`KNOWN_ISSUES.md`).
 - The KLayout LVS of the top cell takes 6 to 30 minutes (depending on the load of the host) and 5 GB, so `regression` runs only the Magic LVS of the top cell, and `regression-full` both.
