@@ -124,7 +124,7 @@ ngspice is also used for the top-level transients, as an independent integrator 
 
 **Post-processing.** `plot_simulations/plot_n_port_tb_acsp_ngspice.py` and `plot_n_port_tb_acsp_vacask.py`. One script serves every port count. The VACASK script discovers the port count by probing the `s(i,j)` vector names, the ngspice script reads the column header of the `wrdata` table.
 
-**Settings.** ngspice runs `sp lin 1001 f_min f_max`, VACASK runs `analysis sp1 acsp ports=["V1", "R1", ...]` over the same grid. The band comes from `sim_range.inc` and `sim_range.spice`, currently 80 GHz to 240 GHz.
+**Settings.** ngspice runs `sp lin 1001 f_min f_max`, VACASK runs `analysis sp1 acsp ports=["V1", "R1", ...]` over the same band. The band comes from `sim_range.inc` and `sim_range.spice`, currently 80 GHz to 240 GHz.
 
 ```bash
 make sim-xschem TB=sparx_core_le_tb_acsp_vacask

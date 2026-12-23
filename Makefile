@@ -624,8 +624,8 @@ sparx-core: ## Run the six-port core EM flow: EM simulation, S-parameter copy, L
 	$(MAKE) copy-sparam SPARAM=sparx$(FREQ)_core
 	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/sparx$(FREQ)_core.s7p ORDER=24 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_core_le.spice LE_NOISE=thermal
 	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/sparx$(FREQ)_core.s7p ORDER=24 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_core_le.inc LE_NOISE=thermal
-	$(MAKE) sim-xschem TB=sparx_core_tb_acsp_ngspice
-	$(MAKE) sim-xschem TB=sparx_core_tb_acsp_vacask
+	$(MAKE) sim-xschem TB=sparx_core_le_tb_acsp_ngspice
+	$(MAKE) sim-xschem TB=sparx_core_le_tb_acsp_vacask
 .PHONY: sparx-core
 # ================================================================================================
 

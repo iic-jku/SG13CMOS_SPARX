@@ -379,7 +379,7 @@ At the top level, `make all` runs five stages in this order:
 
 The simulations run last, so the block benches and the composed-core benches use the LE models that the same invocation has just fitted.
 
-The dashed boxes are the full six-port core: its EM solve (`sim-sparx-core-em`) and its fit with `ORDER=24` and the core's thermal noise (`LE_NOISE=thermal`). `make all` runs them only with `WITH_CORE=1`, because the seven-port EM solve takes about 20 times the core-hours of the three blocks, and the committed run needed 119 GB of memory on 128 MPI ranks. It runs them through `make sparx-core` as one step after the block fits. That step also copies the core's Touchstone files and runs the two `sparx_core_tb_acsp_*` benches, which `sim-all` then repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit, `netlist/spice/sparx_core_le.spice` and `netlist/spectre/sparx_core_le.inc`, in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches.
+The dashed boxes are the full six-port core: its EM solve (`sim-sparx-core-em`) and its fit with `ORDER=24` and the core's thermal noise (`LE_NOISE=thermal`). `make all` runs them only with `WITH_CORE=1`, because the seven-port EM solve takes about 20 times the core-hours of the three blocks, and the committed run needed 119 GB of memory on 128 MPI ranks. It runs them through `make sparx-core` as one step after the block fits. That step also copies the core's Touchstone files and runs the two `sparx_core_le_tb_acsp_*` benches of the new fit, which `sim-all` then repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit, `netlist/spice/sparx_core_le.spice` and `netlist/spectre/sparx_core_le.inc`, in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches.
 
 > [!IMPORTANT]
 > After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`. Otherwise the full-core benches (`sparx_core_le_tb_acsp_*`, `sparx_top_le_tb_*`) keep simulating the core fit of the old layout, and nothing warns about it.
@@ -857,7 +857,7 @@ Converts an S-parameter Touchstone file into a lumped element (LE) netlist with 
 - `ORDER` sets the maximum model order (number of poles) of the universal fit (default: `17`).
 - `LE_FORMAT` selects the output dialect: `spice` (ngspice, `.spice`) or `spectre` (VACASK, `.inc`) (default: `spice`).
 - `LE_OUT` sets the output netlist path, which also names the `.subckt` (default: `netlist/spice/sparx_bpf_le.spice`). If set to an empty value, it falls back to `netlist/spice/<name>_le.spice` for `spice` or `netlist/spectre/<name>_le.inc` for `spectre`, where `<name>` is the input file name without its Touchstone extension.
-- `LE_NOISE` selects the noise of the model: `noiseless` emits the fit's resistors with `noisy=0`, since their noise would follow the fit and not the structure, and `thermal` (snp2le `--thermal-noise`) adds the thermal noise of the passive itself, kT(I - S S<sup>H</sup>) at its ports, as a generator computed from the fit (default: `noiseless`). `thermal` needs an snp2le newer than 0.1.9.
+- `LE_NOISE` selects the noise of the model: `noiseless` emits the fit's resistors with `noisy=0`, since their noise would follow the fit and not the structure, and `thermal` (snp2le `--thermal-noise`) adds the thermal noise of the passive itself, kT(I - S S<sup>H</sup>) at its ports, as a generator computed from the fit (default: `noiseless`).
 
 Running `make snp2le` without arguments reproduces the BPF conversion (first example below). The commands used to generate the LE netlists in `netlist/spice/` are (`LE_FORMAT=spectre` and an `.inc` path in `netlist/spectre/` for the VACASK ones):
 
@@ -871,7 +871,7 @@ make snp2le SNP=verification/em/s-parameter/sparx160_core.s7p ORDER=24 LE_FORMAT
 
 ### Six-Port Core EM Flow
 
-Runs the complete six-port core EM flow in one target: EM simulation of the core (`sim-sparx-core-em`), copying of the raw and de-embedded S-parameters (`copy-sparam`), lumped element fitting with snp2le (`ORDER=24` with the core's thermal noise, `LE_NOISE=thermal`, in both SPICE and Spectre dialects), and AC S-parameter simulation of the six-port core testbenches (`sparx_core_tb_acsp_ngspice` and `sparx_core_tb_acsp_vacask`).
+Runs the complete six-port core EM flow in one target: EM simulation of the core (`sim-sparx-core-em`), copying of the raw and de-embedded S-parameters (`copy-sparam`), lumped element fitting with snp2le (`ORDER=24` with the core's thermal noise, `LE_NOISE=thermal`, in both SPICE and Spectre dialects), and AC S-parameter simulation of the new fit (`sparx_core_le_tb_acsp_ngspice` and `sparx_core_le_tb_acsp_vacask`).
 
 `make all` runs this target only with `WITH_CORE=1` (default `0`), because the seven-port full-core EM simulation has a very long runtime. Run it, or `make all WITH_CORE=1`, after every change to a structure parameter in `scripts/six_port_gen.py`, since the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches of `sim-all` simulate its committed fit. It starts from `verification/em/layout/sparx<FREQ>_core.gds`, so run `build-layout` for the target frequency first (the 160 GHz core is committed to the repository).
 
