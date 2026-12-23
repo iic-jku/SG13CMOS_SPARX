@@ -88,10 +88,10 @@ make regression                                  # tool/flow smoke test, reuses 
 - `make release` defaults to `VERSION=2.0.0` and overwrites the committed `release/v.2.0.0/`. Never run it without an explicit new `VERSION`.
 - `make klayout-drc-regular` reports antenna violations that IHP waived for the tapeout (`KNOWN_ISSUES.md`).
 - The KLayout LVS of the top cell takes 6 to 30 minutes (depending on the load of the host) and 5 GB, so `regression` runs only the Magic LVS of the top cell, and `regression-full` both.
-- KLayout is the sign-off DRC, and gdscheck and Magic pass too, so `magic-verify` and `make all` run the Magic DRC. Fix a report of any of them upstream, not with make's `-` prefix in a flow. Keep `-f` patterns for Magic away from the top cell: `sak-drc.sh` refuses one that matches it, because Magic would check an empty cell. `DRC_JOBS=<n>` caps the KLayout processes and sets the gdscheck threads.
+- KLayout is the sign-off DRC, and gdscheck and Magic pass too, so `magic-verify` and `make all` run the Magic DRC. Fix a report of any of them upstream, not with make's `-` prefix in a flow. Keep `--flatten` patterns for Magic away from the top cell: `sak-drc.sh` refuses one that matches it, because Magic would check an empty cell. `DRC_JOBS=<n>` caps the KLayout processes and sets the gdscheck threads.
 - `palace -np $(NP)` uses `NP=4` by default. Open MPI counts physical cores and aborts with "not enough slots" on smaller hosts: lower `NP` or set `OMPI_MCA_hwloc_base_use_hwthreads_as_cpus=1` as `regression.yml` does.
 - An ngspice RF port (`portnum`) keeps its `z0` in series in every analysis, `op`, `ac` and `tran` included. It is the source resistance of the bench, and a resistor in front of it moves the `sp` reference plane and doubles the source impedance.
-- `klayout-pex` runs the 2.5D engine of `kpex` through `sak-pex.sh -k`, which the image ships from `2026.11` on (with kpex 0.10.0). A full-RC extraction of the small `sparx_powdet_sbd` takes about 2 min where Magic takes seconds, so use `magic-pex` for a quick netlist.
+- `klayout-pex` runs the 2.5D engine of `kpex` through `sak-pex.sh --engine kpex`. The image ships the engine from `2026.11` on (with kpex 0.10.0). A full-RC extraction of the small `sparx_powdet_sbd` takes about 2 min where Magic takes seconds, so use `magic-pex` for a quick netlist.
 
 ## License headers
 
