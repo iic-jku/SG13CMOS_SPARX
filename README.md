@@ -857,7 +857,7 @@ Converts an S-parameter Touchstone file into a lumped element (LE) netlist with 
 - `ORDER` sets the maximum model order (number of poles) of the universal fit (default: `17`).
 - `LE_FORMAT` selects the output dialect: `spice` (ngspice, `.spice`) or `spectre` (VACASK, `.inc`) (default: `spice`).
 - `LE_OUT` sets the output netlist path, which also names the `.subckt` (default: `netlist/spice/sparx_bpf_le.spice`). If set to an empty value, it falls back to `netlist/spice/<name>_le.spice` for `spice` or `netlist/spectre/<name>_le.inc` for `spectre`, where `<name>` is the input file name without its Touchstone extension.
-- `LE_NOISE` selects the noise of the model: `noiseless` emits the fit's resistors with `noisy=0`, since their noise would follow the fit and not the structure, and `thermal` (snp2le `--thermal-noise`) adds the thermal noise of the passive itself, kT(I - S S<sup>H</sup>) at its ports, as a generator computed from the fit (default: `noiseless`). `thermal` needs an snp2le newer than 0.1.9.
+- `LE_NOISE` selects the noise of the model: `noiseless` emits the fit's resistors with `noisy=0`, since their noise would follow the fit and not the structure, and `thermal` (snp2le `--thermal-noise`) adds the thermal noise of the passive itself, kT(I - S S<sup>H</sup>) at its ports, as a generator computed from the fit (default: `noiseless`).
 
 Running `make snp2le` without arguments reproduces the BPF conversion (first example below). The commands used to generate the LE netlists in `netlist/spice/` are (`LE_FORMAT=spectre` and an `.inc` path in `netlist/spectre/` for the VACASK ones):
 
