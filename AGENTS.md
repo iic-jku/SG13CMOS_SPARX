@@ -24,7 +24,7 @@ When adding a flow or a folder, mirror the template layout and its `Makefile` co
 | `schematic/xschem/` | Power detector and six-port schematics and symbols, symbols of the lumped-element (LE) models |
 | `testbenches/xschem/` | ngspice and VACASK testbenches, `plot_simulations/` scripts with their `data/` and `figures/` |
 | `netlist/` | `schematic`, `layout`, `pex` (power detector), `spice` and `spectre` (LE models from snp2le) |
-| `verification/drc/`, `verification/lvs/` | DRC and LVS run folders |
+| `verification/drc/`, `verification/lvs/`, `verification/reports/` | DRC and LVS run folders, the build manifest of `build-top` |
 | `verification/em/` | `layout/` (EM structures from `build-layout`), `metal_model/` (surface versus volume metal, the check and its scripts), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/` (Palace drivers), `stackups/` (stackup notes) |
 | `render/`, `release/v.<version>/`, `doc/` | Renders, published releases, Quarto documentation site |
 | `sscs-ose-code-a-chip/` | ISSCC'27 Code-a-Chip notebook with its own copies of GDS and assets, not driven by the `Makefile` |
@@ -45,7 +45,7 @@ Run from the repo root. These are the narrow targets for checking a change. `mak
 
 ```sh
 make help                                        # targets of the Makefile
-make build-top                                   # build-pdk, build-layout at 160 GHz, render-gds
+make build-top                                   # build-pdk, build-layout at 160 GHz, manifest, render-gds
 make build-layout FREQ=77 NO_FILL=1              # layout at another frequency, no metal fill
 make klayout-verify CELL=sparx_powdet_sbd        # KLayout DRC, LVS, PEX
 make magic-verify CELL=sparx_powdet_sbd          # Magic DRC, Netgen LVS, Magic PEX
@@ -72,7 +72,7 @@ make regression                                  # tool/flow smoke test, reuses 
 - The EM port settings `SIGNAL_CROSS_SECTION`, `GROUND_CROSS_SECTION` and `Z0` are passed to `palace_sim.py`, not read from the layout. They must match `signal_cross_section`, `ground_cross_section` and `Z0` in `six_port_gen.py`.
 - The Palace process stackup comes from the PDK (`$PDK_ROOT/$PDK/libs.tech/palace/XML_stackup/legacy/`, or `workflow/` in PDKs that pin a gds2palace from before 2026-09-26) and is not vendored here. The drivers look in both folders. `verification/em/stackups/README.md` describes the options.
 - The EM drivers use gds2palace's surface metal model (no `filled_metals`, no `External` on the `Conductivity` boundaries). `verification/em/metal_model/README.md` records why and what it costs in accuracy. Read it before changing either setting.
-- snp2le fits the raw EM results (`sparx<FREQ>_<block>.sNp`, not `*_deembedded.sNp`), the full core in `sparx-core` with `LE_NOISE=thermal` (the core's thermal noise). The fit orders in use are in the `all` and `sparx-core` targets (BPF 13, WPD 10, BLC 6, core 24). The models only need to be passive inside the fitted 80 to 240 GHz band: the WPD fit reaches σ_max 1.618 at 679 GHz, and that is accepted.
+- snp2le fits the raw EM results (`sparx<FREQ>_<block>.sNp`, not `*_deembedded.sNp`), the full core in `sparx-core` with `LE_NOISE=thermal` (the core's thermal noise). The fit orders in use are in the `all` and `sparx-core` targets (BPF 13, WPD 10, BLC 6, core 24). The models only need to be passive inside the fitted 80 to 240 GHz band: the WPD fit reaches σ_max 1.618 at 679 GHz, and that is accepted. `make snp2le` passes `--convex-max-states 0`, since the default convex refit of snp2le 0.2 changes the three block fits.
 - Testbench names end in `_ngspice` or `_vacask`, which selects the netlist format and the simulator in `sim-xschem`. VACASK runs with `-sp`, so `sim-xschem` calls the postprocess scripts itself by name pattern: a new kind of `_vacask` testbench needs its line there, as does an `_ngspice` testbench with a check script (`sparx_powdet_sbd_tb_acsp_ngspice`).
 - Power-detector variants (`VARIANT=m16`, `VARIANT=m1_pex`, and `VARIANT=m1_kpex` for ngspice only) are rewritten from the emitted VACASK or ngspice netlist by `scripts/powdet_variant.py` and run in `testbenches/xschem/simulations/<VARIANT>/`.
 - ngspice runs headless with `-b`, so `plot` commands in a `.control` block do nothing. Testbenches export their results to `testbenches/xschem/plot_simulations/data/`, and `make sim-view-xschem SCRIPT=<script>` plots them.
@@ -90,7 +90,7 @@ make regression                                  # tool/flow smoke test, reuses 
 - KLayout is the sign-off DRC, and gdscheck and Magic pass too, so `magic-verify` and `make all` run the Magic DRC. Fix a report of any of them upstream, not with make's `-` prefix in a flow. Keep `-f` patterns for Magic away from the top cell: `sak-drc.sh` refuses one that matches it, because Magic would check an empty cell. `DRC_JOBS=<n>` caps the KLayout processes and sets the gdscheck threads.
 - `palace -np $(NP)` uses `NP=4` by default. Open MPI counts physical cores and aborts with "not enough slots" on smaller hosts: lower `NP` or set `OMPI_MCA_hwloc_base_use_hwthreads_as_cpus=1` as `regression.yml` does.
 - An ngspice RF port (`portnum`) keeps its `z0` in series in every analysis, `op`, `ac` and `tran` included. It is the source resistance of the bench, and a resistor in front of it moves the `sp` reference plane and doubles the source impedance.
-- `klayout-pex` runs the 2.5D engine of `kpex` through `sak-pex.sh -k`, which the image ships from `2026.11` on (with kpex 0.10.0). A full-RC extraction of the small `sparx_powdet_sbd` takes about 1 min where Magic takes seconds, so use `magic-pex` for a quick netlist.
+- `klayout-pex` runs the 2.5D engine of `kpex` through `sak-pex.sh -k`, which the image ships from `2026.11` on (with kpex 0.10.0). A full-RC extraction of the small `sparx_powdet_sbd` takes about 2 min where Magic takes seconds, so use `magic-pex` for a quick netlist.
 
 ## License headers
 

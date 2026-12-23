@@ -183,6 +183,7 @@ NET_SPICE_DIR   		:= netlist/spice
 NET_SPECTRE_DIR 		:= netlist/spectre
 LVS_RPT_DIR     		:= verification/lvs
 DRC_RPT_DIR     		:= verification/drc
+REPORT_DIR      		:= verification/reports
 EM_RPT_DIR      		:= verification/em
 EM_LAY_DIR      		:= verification/em/layout
 EM_SPARAM_DIR   		:= verification/em/s-parameter
@@ -191,7 +192,7 @@ PALACE_SCRIPTS_DIR		:= $(PDK_ROOT)/$(PDK)/libs.tech/palace/scripts
 
 # Help Target
 help: ## Show this help message
-	@echo 'Usage: make <target> [CELL=<cellname>] [EXT_MODE=<1|2|3>] [CTHRESH=<fF>] [THRESHOLD=<mOhm>] [MINRES=<mOhm>] [MINDELAY=<ps>] [DRC_LEVEL=<precheck|macro|regular>] [GDSCHECK_SUITE=<suite>|GDSCHECK_DECKS=<decks>] [DRC_JOBS=<n>] [PEX_MERGED_PINS="<pin> ..."] [KPEX_REDUCE=<none|floating|ticer>] [PEX_SUB_NET=<net>] [EV_PRECISION=<digits>] [FREQ=<GHz>] [START_FREQ=<GHz>] [STOP_FREQ=<GHz>] [STEP_FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1] [TB=<testbenchname>] [SCRIPT=<scriptname>] [WITH_CORE=0|1] [VERSION=<version>] [OPEN_ARGS=<options>] [ADDON_BRANCH=<branch>]'
+	@echo 'Usage: make <target> [CELL=<cellname>] [EXT_MODE=<1|2|3>] [CTHRESH=<fF>] [THRESHOLD=<mOhm>] [MINRES=<mOhm>] [MINDELAY=<ps>] [DRC_LEVEL=<precheck|macro|regular>] [GDSCHECK_SUITE=<suite>|GDSCHECK_DECKS=<decks>] [DRC_JOBS=<n>] [PEX_MERGED_PINS="<pin> ..."] [KPEX_REDUCE=<none|floating|ticer>] [PEX_SUB_NET=<net>] [EV_PRECISION=<digits>] [FREQ=<GHz>] [START_FREQ=<GHz>] [STOP_FREQ=<GHz>] [STEP_FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1] [TB=<testbenchname>] [VARIANT=<m16|m1_pex|m1_kpex>] [SCRIPT=<scriptname>] [WITH_CORE=0|1] [VERSION=<version>] [OPEN_ARGS=<options>] [ADDON_BRANCH=<branch>]'
 	@echo ''
 	@echo 'Available targets:'
 	@grep -E '^[a-zA-Z0-9_.-]+:.*## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-20s %s\n", $$1, $$2}'
@@ -220,7 +221,7 @@ help: ## Show this help message
 	@echo 'EM sim: solves the structures written by build-layout to $(EM_LAY_DIR), so run build-layout first.'
 	@echo 'EM sim: NP=<procs> Z0=<Ohms> SIGNAL_CROSS_SECTION=<metal> GROUND_CROSS_SECTION=<metal> are the port settings of the solve.'
 	@echo 'view-em-sim: FILE_NAME=<name_with_extension>. copy-sparam: SPARAM=<em_run_name>. release: VERSION=<version>.'
-	@echo 'regression is the fast tool/flow smoke test (committed EM result, Magic LVS of the top cell). regression-full also runs the KLayout LVS of the top cell and the WPD AWS Palace EM solve.'
+	@echo 'regression is the fast tool/flow smoke test (committed EM result, gdscheck DRC and Magic LVS of the top cell). regression-full also runs the KLayout LVS of the top cell and the WPD AWS Palace EM solve.'
 	@echo 'ADDON_BRANCH defaults to main. Selects the branch of the GDSFactory PDK add-on that build-pdk installs.'
 	@echo 'WITH_CORE defaults to 0. Set to 1 to run sparx-core (seven-port core EM, long runtime) inside all, before sim-all.'
 	@echo 'VERSION defaults to $(VERSION). Used by the release target.'
@@ -264,9 +265,30 @@ build-layout-sweep: ## Build frequency-scalable six-port layouts over a sweep (u
 	rm -rf build/
 .PHONY: build-layout-sweep
 
-build-top: ## Build TOP cell (usage: make build-top [FREQ=<GHz>])
+# Sources of the layout build whose changes the sources line of manifest.txt flags
+MANIFEST_SOURCES := Makefile $(SCRIPTS_DIR)
+
+manifest: ## Record the image tag, the PDK commit, the add-on and GDSFactory versions and the git commit of the layout build in verification/reports/manifest.txt (usage: make manifest [FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1])
+	mkdir -p $(REPORT_DIR)/
+	@commit=$$(git rev-parse HEAD) || commit=unknown; \
+	if ! changes=$$(git status --porcelain -- $(MANIFEST_SOURCES)); then sources=unknown; \
+	elif [ -n "$$changes" ]; then sources="uncommitted changes"; else sources=committed; fi; \
+	{ echo "image: $${IIC_OSIC_TOOLS_VERSION:-unknown}"; \
+	  echo "pdk: $(PDK) $$(cat $(PDK_ROOT)/$(PDK)/COMMIT || echo unknown)"; \
+	  echo "addon: $$(.venv/bin/python3 -c 'from importlib.metadata import version; print(version("ihp"))' 2>/dev/null || echo unknown) $$(if [ -d IHP/.git ]; then git -C IHP rev-parse HEAD || echo unknown; else echo unknown; fi)"; \
+	  echo "gdsfactory: $$(.venv/bin/python3 -c 'from importlib.metadata import version; print(version("gdsfactory"))' 2>/dev/null || echo unknown)"; \
+	  echo "git: $$commit"; \
+	  echo "sources: $$sources"; \
+	  echo "top: $(TOP)"; \
+	  echo "fill: NO_FILL=$(NO_FILL) NO_FILL_M5=$(NO_FILL_M5)"; \
+	} > $(REPORT_DIR)/manifest.txt
+	cat $(REPORT_DIR)/manifest.txt
+.PHONY: manifest
+
+build-top: ## Build TOP cell, record the build in the manifest and render it (usage: make build-top [FREQ=<GHz>])
 	$(MAKE) build-pdk
 	$(MAKE) build-layout FREQ=$(FREQ)
+	$(MAKE) manifest FREQ=$(FREQ)
 	$(MAKE) render-gds FREQ=$(FREQ)
 .PHONY: build-top
 # ================================================================================================
@@ -490,6 +512,7 @@ copy-sparam: ## Copy the raw and de-embedded Touchstone files of an EM run to ve
 # Netlist Conversion Target
 snp2le: ## Convert an S-parameter Touchstone file to a lumped element netlist via a universal fit (usage: make snp2le SNP=<file.sNp> [ORDER=<N>] [LE_FORMAT=<spice|spectre>] [LE_OUT=<path>] [LE_NOISE=<noiseless|thermal>])
 	@if [ -z "$(SNP)" ]; then echo "ERROR: set the input Touchstone file, e.g. make snp2le SNP=verification/em/s-parameter/sparx160_blc.s4p"; exit 1; fi
+# 	--convex-max-states 0 keeps the passivity enforcement that wrote the committed models, the default convex refit of snp2le 0.2 changes the block fits
 	case "$(LE_FORMAT)" in \
 		spice)   SNP2LE_FORMAT=ngspice; DEFAULT_OUT=$(NET_SPICE_DIR)/$$(basename $(SNP) | sed -E 's/\.s[0-9]+p$$//I')_le.spice ;; \
 		spectre) SNP2LE_FORMAT=vacask;  DEFAULT_OUT=$(NET_SPECTRE_DIR)/$$(basename $(SNP) | sed -E 's/\.s[0-9]+p$$//I')_le.inc ;; \
@@ -503,7 +526,7 @@ snp2le: ## Convert an S-parameter Touchstone file to a lumped element netlist vi
 	OUT="$(LE_OUT)"; \
 	if [ -z "$$OUT" ]; then OUT="$$DEFAULT_OUT"; fi; \
 	mkdir -p "$$(dirname "$$OUT")"; \
-	snp2le -b convert $(SNP) --mode universal --order $(ORDER) --format $$SNP2LE_FORMAT $$NOISE_FLAG -o "$$OUT"
+	snp2le -b convert $(SNP) --mode universal --order $(ORDER) --convex-max-states 0 --format $$SNP2LE_FORMAT $$NOISE_FLAG -o "$$OUT"
 .PHONY: snp2le
 # ================================================================================================
 
@@ -518,7 +541,7 @@ SCRIPT ?= plot_n_port_tb_acsp_ngspice
 # Netlist dialect of the testbench, from its name suffix, also the suffix of the emitted netlist
 TB_NETLIST = $(if $(findstring _vacask,$(TB)),spectre,spice)
 
-sim-xschem: ## Run a testbench simulation with Xschem in batch mode (usage: make sim-xschem [TB=<testbenchname>])
+sim-xschem: ## Run a testbench simulation with Xschem in batch mode (usage: make sim-xschem [TB=<testbenchname>] [VARIANT=<m16|m1_pex|m1_kpex>])
 	mkdir -p $(XSCHEM_TB_DIR)/simulations
 	mkdir -p $(SIM_PLOT_DIR)/data
 	cd $(XSCHEM_TB_DIR) && xschem -r -x -q --rcfile xschemrc --command ' \
@@ -561,7 +584,7 @@ sim-view-xschem: ## Plot Xschem simulation results (usage: make sim-view-xschem 
 	SHOW_PLOTS=1 python3 $(SIM_PLOT_DIR)/$(SCRIPT).py
 .PHONY: sim-view-xschem
 
-sim-all: ## Run all Xschem testbench simulations (usage: make sim-all)
+sim-all: ## Run 22 of the 25 Xschem testbenches, all but the transients of the passive LE models (usage: make sim-all)
 	$(MAKE) sim-xschem TB=sparx_bpf_le_tb_acsp_ngspice
 	$(MAKE) sim-xschem TB=sparx_bpf_le_tb_acsp_vacask
 	$(MAKE) sim-xschem TB=sparx_wpd_le_tb_acsp_ngspice
@@ -621,12 +644,14 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 	$(MAKE) klayout-verify CELL=$(POWDET)
 	$(MAKE) gdscheck-drc CELL=$(POWDET)
 	$(MAKE) magic-verify CELL=$(POWDET)
+# 	The top cell gets DRC and LVS but no PEX, since no bench reads its extraction (the EM flow models its lines)
 #	$(MAKE) klayout-verify
 	$(MAKE) klayout-drc
 	$(MAKE) gdscheck-drc
 	$(MAKE) magic-drc
 	$(MAKE) klayout-lvs
 	$(MAKE) magic-lvs
+# 	No Magic PEX of the top cell either, as for klayout-verify above
 #	$(MAKE) magic-verify
 # 	EM simulation of the passive RF structures (BPF, WPD, BLC)
 	$(MAKE) sim-bpf-em
@@ -678,6 +703,8 @@ FULL_REGRESSION ?= 0
 regression: ## Regression test target for IIC-OSIC-TOOLS (usage: make regression [FULL_REGRESSION=1])
 # 	GDSFactory programmatic six-port layout generation
 	$(MAKE) build-top
+# 	gdscheck DRC of the top cell this run built, so that a PDK or tool update that breaks the layout or a rule deck fails the regression.
+	$(MAKE) gdscheck-drc
 # 	KLayout DRC, LVS, and kpex PEX of the power-detector cell.
 	$(MAKE) klayout-verify CELL=$(POWDET)
 # 	gdscheck DRC of rule decks the power-detector cell passes, so that a broken gdscheck fails the regression.
@@ -710,13 +737,13 @@ regression-full: ## Full regression test target for CI (usage: make regression-f
 
 
 # Clean Target
-clean: ## Delete all generated files and folders (layouts, EM structures and results, netlists, render, DRC/LVS reports, simulation outputs)
+clean: ## Delete all generated files and folders (layouts, EM structures and results, netlists, render, DRC/LVS reports, build manifest, simulation outputs)
 	rm -rf build
 	rm -rf $(LAY_DIR)
 	rm -rf $(EM_LAY_DIR) $(EM_RPT_DIR)/palace_model $(EM_SPARAM_DIR)
 	rm -rf $(NET_SCH_DIR) $(NET_LAY_DIR) $(NET_PEX_DIR) $(NET_SPICE_DIR) $(NET_SPECTRE_DIR)
 	rm -rf $(RENDER_IMG_DIR)
-	rm -rf $(DRC_RPT_DIR) $(LVS_RPT_DIR)
+	rm -rf $(DRC_RPT_DIR) $(LVS_RPT_DIR) $(REPORT_DIR)
 	rm -rf $(XSCHEM_SCH_DIR)/simulations $(XSCHEM_TB_DIR)/simulations
 	rm -rf $(SIM_PLOT_DIR)/data $(SIM_PLOT_DIR)/figures $(SIM_PLOT_DIR)/__pycache__
 	rm -rf $(SCRIPTS_DIR)/__pycache__ $(EM_RPT_DIR)/scripts/__pycache__
