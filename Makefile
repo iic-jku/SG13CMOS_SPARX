@@ -621,12 +621,14 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 	$(MAKE) klayout-verify CELL=$(POWDET)
 	$(MAKE) gdscheck-drc CELL=$(POWDET)
 	$(MAKE) magic-verify CELL=$(POWDET)
+# 	The top cell gets DRC and LVS but no PEX, since no bench reads its extraction (the EM flow models its lines)
 #	$(MAKE) klayout-verify
 	$(MAKE) klayout-drc
 	$(MAKE) gdscheck-drc
 	$(MAKE) magic-drc
 	$(MAKE) klayout-lvs
 	$(MAKE) magic-lvs
+# 	No Magic PEX of the top cell either, as for klayout-verify above
 #	$(MAKE) magic-verify
 # 	EM simulation of the passive RF structures (BPF, WPD, BLC)
 	$(MAKE) sim-bpf-em
