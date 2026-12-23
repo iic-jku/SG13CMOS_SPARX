@@ -26,8 +26,12 @@ format:
     toc: true
     toc-depth: 2
     colorlinks: true
+    # .column-page widens a figure in the HTML. In the PDF it becomes a figure* that grows by the margin note
+    # area, which ran off the page at these margins, so that area is zero and the figure keeps the text width.
     geometry:
       - margin=2.5cm
+      - marginparwidth=0cm
+      - marginparsep=0cm
 ---
 
 ::: {.callout-important}
