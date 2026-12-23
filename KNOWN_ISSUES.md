@@ -14,6 +14,10 @@
 
 `make gdscheck-drc` (`macro` level, suite `core`) is clean. `make gdscheck-drc-regular` (suite `main`) reports 8 `Ant.e`, 8 `Ant.f` and 8 `Ant.h` on `sparx160_top`, the rules of the table above.
 
+## kpex Schematic Comparison
+
+`make klayout-pex` hands kpex the schematic netlist (`sak-pex.sh -S`). On `sparx_powdet_sbd`, kpex 0.15.0 of IIC-OSIC-TOOLS `2026.12` matches the 8 pins but no net and none of the 118 layout devices. It warns `Schematic net and device names retained from layout` and writes layout device names such as `X$1`, as the committed netlist of kpex 0.10.0 does. In the extraction of kpex the NMOS bulks sit on the substrate net `sub!` and the PMOS bulks on an n-well net of their own, where the schematic ties them to `vss` and `vdd`. The KLayout LVS of the PDK matches the same layout, and the port check of the kpex netlist passes. Not yet reported to kpex.
+
 ## ngspice KLU
 
 With `.options klu`, ngspice-47 does not run the post-layout transient of the power detector (`VARIANT=m1_pex`). Gmin and source stepping fail, only the transient fallback finds the operating point, and the transient aborts at 0.109 ps with `Timestep too small ... trouble with node "vss#branch"`. The default Sparse solver finds the operating point directly and completes the run, so both ngspice detector benches run without `klu`. The raw Magic netlist fails the same way once its Schottky geometry is corrected and converges with the drawn outline geometry, so the correct diode triggers it, not the rewrite in `scripts/powdet_variant.py`. To reproduce, add `klu` to the `.options` line of `sparx_powdet_sbd_tb_ngspice` and run `make sim-xschem TB=sparx_powdet_sbd_tb_ngspice VARIANT=m1_pex` (IIC-OSIC-TOOLS nightly of 2026-11-20, IHP Open PDK `c420dc6`). Not yet reported to ngspice.
