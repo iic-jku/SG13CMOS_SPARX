@@ -9,7 +9,7 @@ When adding a flow or a folder, mirror the template layout and its `Makefile` co
 
 ## Environment
 
-- Run every flow inside the IIC-OSIC-TOOLS container (https://github.com/iic-jku/IIC-OSIC-TOOLS), tag `2026.12` or later (`README.md`). CI uses `hpretl/iic-osic-tools:latest`.
+- Run every flow inside the IIC-OSIC-TOOLS container (https://github.com/iic-jku/IIC-OSIC-TOOLS), tag `2027.01` or later (`README.md`). CI uses `hpretl/iic-osic-tools:latest`.
 - The PDK is `ihp-sg13g2`. `.designinit` exports `PDK` and the related variables, and `sak-pdk ihp-sg13g2` switches a running shell.
 - The `Makefile` checks `$PDK` when it is parsed: every target except `help` and `clean` aborts if it is not `ihp-sg13g2`. Fix the PDK instead of passing `REQUIRED_PDK=`. A new target that does not read the PDK goes into `PDK_FREE_GOALS`, every other target inherits the guard.
 - `make build-pdk` clones the GDSFactory PDK add-on (`IHP-GDSFactory-Addon`) into `IHP/` and installs it into `.venv/` (both git-ignored). `build-layout` and the EM targets run in that `.venv`, so run `build-pdk` (or `build-top`) once first.
@@ -19,7 +19,7 @@ When adding a flow or a folder, mirror the template layout and its `Makefile` co
 | Path | Contents |
 | --- | --- |
 | `Makefile`, `README.md` | The single flow for the whole chip. `README.md` documents every target. |
-| `scripts/` | `six_port_gen.py` (GDSFactory generator of the full layout), `powdet_variant.py`, `prune_pex_symbol.py`, `check_pex_ports.py`, `img2lay.py`, logo `assets/` |
+| `scripts/` | `six_port_gen.py` (GDSFactory generator of the full layout), `powdet_variant.py`, `prune_pex_symbol.py`, `img2lay.py`, logo `assets/` |
 | `layout/` | Generated GDS: `sparx<FREQ>_top.gds` for 60 to 300 GHz and the power detector `sparx_powdet_sbd.gds` |
 | `schematic/xschem/` | Power detector and six-port schematics and symbols, symbols of the lumped-element (LE) models |
 | `testbenches/xschem/` | ngspice and VACASK testbenches, `plot_simulations/` scripts with their `data/` and `figures/` |
@@ -105,7 +105,7 @@ The repo is licensed under the Solderpad Hardware License v2.1 (`LICENSE`), SPDX
   # Description: <one line>
   ```
 
-- Team headers use `2026` or `2025-2026` as the year. The `Description:` line is what newer files carry (for example `scripts/check_pex_ports.py`). Do not paste the long Apache-2.0 boilerplate.
+- Team headers use `2026` or `2025-2026` as the year. The `Description:` line is what newer files carry (for example `scripts/prune_pex_symbol.py`). Do not paste the long Apache-2.0 boilerplate.
 - Code derived from third-party sources keeps the original notice next to ours (`scripts/img2lay.py`).
 - Files without a header (Markdown, notebooks, schematics, layouts, netlists, data, figures) are covered by path annotations in `REUSE.toml`. A new file without a header in a path no annotation covers fails `reuse lint`, so extend `REUSE.toml` in the same change.
 

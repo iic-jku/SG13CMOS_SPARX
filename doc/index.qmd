@@ -35,7 +35,7 @@ format:
 ---
 
 ::: {.callout-important}
-This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2026.12` or later. All commands below run inside the container, from the repository root. `2026.10` is the first image with the VACASK and snp2le that the noise benches and the thermal-noise fit need, see @sec-requirements.
+This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2027.01` or later. All commands below run inside the container, from the repository root. `2026.10` is the first image with the VACASK and snp2le that the noise benches and the thermal-noise fit need, see @sec-requirements.
 :::
 
 ::: {.callout-note}
@@ -137,16 +137,17 @@ Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-
 
 | Component | Version | Needed for |
 | :--- | :--- | :--- |
-| IIC-OSIC-TOOLS | `2026.12` or later | every target |
+| IIC-OSIC-TOOLS | `2027.01` or later | every target |
 | PDK | `ihp-sg13g2` (set by `.designinit`, or `sak-pdk ihp-sg13g2`) | every target except `help` and `clean` |
 | [IHP-GDSFactory-Addon](https://github.com/iic-jku/IHP-GDSFactory-Addon) | cloned and installed into `.venv/` by `make build-pdk` | layout generation and EM targets |
 | VACASK | `1b48553` (2026-09-29) or later | the PSS bench of the detector and the NF benches of the detector and the receiver, which run `pss`, `pac` and `pnoise` |
 | snp2le | 0.2.2 or later | every `make snp2le` call, whose BPF and WPD fits come from the convex passive refit, and `LE_NOISE=thermal` of the full-core fit |
 | kpex, `sak-pex.sh` | kpex 0.10.0, `sak-pex.sh -k` (image `2026.11` or later) | `klayout-pex`, which runs the 2.5D engine |
+| `sak-check-pex-ports.py` | image from `2027.01` on | the last step of `klayout-pex` and `magic-pex` |
 
 : Tools and versions. {#tbl-requirements tbl-colwidths="[25,40,35]"}
 
-The `2026.10` image ships VACASK `fb8cc20`, snp2le 0.1.17, kpex 0.6.8 and a `sak-pex.sh` without `-k`, so `klayout-pex` needs `2026.11`. The images up to `2026.09` ship older VACASK builds: `2026.09` has `hbnoise` but neither `pac` nor `pnoise`, and `2026.08` has none of the three. On such a binary the shooting analyses of the PSS bench abort, the NF benches report `pac` and `pnoise` as unknown analyses and run the rest, and VACASK still exits 0. To check a binary:
+The `2026.10` image ships VACASK `fb8cc20`, snp2le 0.1.17, kpex 0.6.8 and a `sak-pex.sh` without `-k`, so `klayout-pex` needs `2026.11`, and both PEX targets need `2027.01` for `sak-check-pex-ports.py`. The images up to `2026.09` ship older VACASK builds: `2026.09` has `hbnoise` but neither `pac` nor `pnoise`, and `2026.08` has none of the three. On such a binary the shooting analyses of the PSS bench abort, the NF benches report `pac` and `pnoise` as unknown analyses and run the rest, and VACASK still exits 0. To check a binary:
 
 ```sh
 strings $(which vacask) | grep -c "PNOISE periodic"    # 0 on a build without pnoise
@@ -186,7 +187,7 @@ Most build outputs are committed: layouts, netlists, Palace results, Touchstone 
 | Path | Contents |
 | :--- | :--- |
 | `Makefile`, `README.md` | the single flow for the whole chip, and the documentation of every target |
-| `scripts/` | `six_port_gen.py` (the layout generator), `powdet_variant.py` (detector variants), `prune_pex_symbol.py`, `check_pex_ports.py`, `img2lay.py`, logo `assets/` |
+| `scripts/` | `six_port_gen.py` (the layout generator), `powdet_variant.py` (detector variants), `prune_pex_symbol.py`, `img2lay.py`, logo `assets/` |
 | `layout/` | generated GDS: `sparx<FREQ>_top.gds` for 60 GHz to 300 GHz, and the detector `sparx_powdet_sbd.gds` |
 | `schematic/xschem/` | detector, six-port and top-level schematics, and the symbols of the LE models |
 | `testbenches/xschem/` | 25 ngspice and VACASK testbenches, the `plot_simulations/` scripts with their `data/` and `figures/` |
@@ -517,7 +518,7 @@ make magic-pex CELL=sparx_powdet_sbd               # EXT_MODE=3, full RC
 make klayout-pex CELL=sparx_powdet_sbd             # kpex 2.5D engine through sak-pex.sh -k
 ```
 
-`EXT_MODE` selects C-decoupled (1), C-coupled (2) or full-RC (3, the default) extraction. For 1 `klayout-pex` runs kpex in its mode `C`, which replaces each coupling capacitance by its full value from both nets to the substrate. `klayout-pex` runs `sak-pex.sh -k`, which keeps the MIM capacitors as devices with their models, reduces its full-RC netlist with TICER (fewer elements, a faster simulation, and ngspice with KLU can lose the operating point of an unreduced netlist), and ties the substrate port `sub!` of the 2.5D netlist to `vss`, as Magic does. The netlists land in `netlist/pex/<CELL>_<tool>_pex_<EXT_MODE>.spice`, so the modes do not overwrite each other. Both targets first rebuild the PEX symbol `schematic/xschem/<CELL>_pex.sym` from `<CELL>.sym`, reorder the subcircuit pins to match it, and finish with `scripts/check_pex_ports.py`, which fails the target if a declared port does not reach the circuit. Such a netlist simulates without a warning while the cell behaves differently.
+`EXT_MODE` selects C-decoupled (1), C-coupled (2) or full-RC (3, the default) extraction. For 1 `klayout-pex` runs kpex in its mode `C`, which replaces each coupling capacitance by its full value from both nets to the substrate. `klayout-pex` runs `sak-pex.sh -k`, which keeps the MIM capacitors as devices with their models, reduces its full-RC netlist with TICER (fewer elements, a faster simulation, and ngspice with KLU can lose the operating point of an unreduced netlist), and ties the substrate port `sub!` of the 2.5D netlist to `vss`, as Magic does. The netlists land in `netlist/pex/<CELL>_<tool>_pex_<EXT_MODE>.spice`, so the modes do not overwrite each other. Both targets first rebuild the PEX symbol `schematic/xschem/<CELL>_pex.sym` from `<CELL>.sym`, reorder the subcircuit pins to match it, and finish with `sak-check-pex-ports.py`, which fails the target if a declared port does not reach the circuit. Such a netlist simulates without a warning while the cell behaves differently.
 
 For full-RC extraction `magic-pex` gates `extresist` by resistance, not by delay (`THRESHOLD=1000`, `MINRES=100`, `MINDELAY=0`, in m$\Omega$ and ps). A delay gate of 1 ps is 58° at 160 GHz and drops the baseband route resistances that matter for the TIA.
 
