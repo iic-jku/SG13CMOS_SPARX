@@ -940,7 +940,7 @@ The following testbenches are simulated:
 
 ### Build, Simulate, and Verify All
 
-Runs the complete design flow end to end, in the five stages described in [Makefile Structure](#makefile-structure): the layout (`build-top`), the verification of the power detector and the DRC of the top cell, the EM simulation of the BPF, WPD and BLC with the copy of their S-parameters, the LE models fitted with snp2le, and the circuit simulation of all Xschem testbenches (`sim-all`). `WITH_CORE=1` adds the six-port core EM flow (`sparx-core`, the dashed boxes in the figure) before `sim-all`. The default `WITH_CORE=0` reuses the committed full-core fit.
+Runs the complete design flow end to end, in the five stages described in [Makefile Structure](#makefile-structure): the layout (`build-top`), the verification of the power detector (`klayout-verify`, `gdscheck-drc`, `magic-verify`), the KLayout, gdscheck and Magic DRC of the top cell (`klayout-drc`, `gdscheck-drc`, `magic-drc`) and its LVS with KLayout and with Magic + Netgen (`klayout-lvs`, `magic-lvs`), the EM simulation of the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`) with the copy of their S-parameters (`copy-sparam`), the LE models fitted with `snp2le`, and the circuit simulation of 22 of the 25 Xschem testbenches (`sim-all`). A violation in the DRC or a mismatch in the LVS stops the flow, see [Design Rule Check (DRC)](#design-rule-check-drc) and [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs). `WITH_CORE=1` adds the six-port core EM flow (`sparx-core`, the dashed boxes in the figure) before `sim-all`. The default `WITH_CORE=0` reuses the committed full-core fit.
 
 ```sh
 make all
