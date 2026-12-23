@@ -160,7 +160,7 @@ On SPARX's mesh the three errors cancel for the 2.5 µm arms and add up for the 
 
 ### WPD
 
-On SPARX's model the WPD at 160 GHz has S11 -44.0 dB, S21 -3.37 dB and dissipates 8.0 % (0.36 dB), the same as the full adaptive sweep on the current GDS. The committed WPD result, solved again on 2026-12-23 in the `2026.12` image, gives S21 -3.37 dB, S11 -42.7 dB and 7.8 % (0.35 dB).
+On SPARX's model the WPD at 160 GHz has S11 -44.0 dB, S21 -3.37 dB and dissipates 8.0 % (0.36 dB), the same as a full adaptive sweep of the current GDS in the same `2026.10` image. The committed WPD result, solved again on 2026-12-23 in the `2026.12` image with Palace v0.20, gives S21 -3.37 dB, S11 -42.7 dB and 7.8 % (0.35 dB).
 Most of its loss is in the 2.5 µm arms, whose line loss on SPARX's mesh matches volume physics within 1 %, so the metal model changes nothing measurable for the WPD.
 
 ### BPF
