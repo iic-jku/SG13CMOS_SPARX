@@ -16,6 +16,7 @@ from pathlib import Path
 import gdsfactory as gf
 import ihp
 import img2lay
+import klayout.db as kdb
 import scipy
 ihp.PDK.activate()
 
@@ -60,6 +61,45 @@ def write_em_gds(component: gf.Component, filename: str, cell_name: str) -> Path
     component.write_gds(gds_path, with_metadata=False)
     print(str(gds_path))
     return gds_path
+
+
+def _placement(inst: kdb.Instance) -> tuple:
+    """Cell and transformation of an instance, equal for two copies of one placement."""
+    return (inst.cell_index, str(inst.cplx_trans), inst.na, inst.nb, str(inst.a), str(inst.b))
+
+
+def remove_duplicate_instances(component: gf.Component) -> int:
+    """Delete every instance that repeats the placement of an earlier one.
+
+    Two routes that end on the same port both draw their shared last straight,
+    so the component places it twice. KLayout merges the copies, Magic warns
+    about them.
+
+    Returns:
+        Number of deleted instances.
+    """
+    removed = 0
+    while True:
+        seen = set()
+        for inst in component.insts:
+            key = _placement(inst.instance)
+            if key in seen:
+                del component.insts[inst]
+                removed += 1
+                break
+            seen.add(key)
+        else:
+            return removed
+
+
+def check_no_duplicate_instances(gds_path: Path) -> None:
+    """Stop if a cell of the written GDS places an instance twice."""
+    layout = kdb.Layout()
+    layout.read(str(gds_path))
+    for cell in layout.each_cell():
+        placements = [_placement(inst) for inst in cell.each_inst()]
+        if len(placements) != len(set(placements)):
+            raise SystemExit(f"ERROR: cell {cell.name} of {gds_path} places an instance twice")
 
 
 def add_pad_pin(c: gf.Component, port_name: str, pad_name: str, pad_length: float ) -> None:
@@ -2074,6 +2114,8 @@ def powdet_sbd() -> gf.Component:
         gf.components.rectangle(size=(size_x - 10, size_y - 10), layer=ihp.tech.LAYER.Metal5nofill)
     ).center = (x, y)
 
+    # the two bias2 routes end on one via port of D2
+    remove_duplicate_instances(c)
     return c
 
 
@@ -3206,6 +3248,8 @@ add_pad_pin(c = c, port_name="probe_bottom_e5", pad_name="vss", pad_length=PROBE
 add_pad_pin(c = c, port_name="probe_bottom_e6", pad_name="vout3", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 add_pad_pin(c = c, port_name="probe_bottom_e7", pad_name="vref3", pad_length=PROBE_SIGNAL_SIZE_TOP_BOTTOM)
 
+# the vdd routes of the two detectors on each side end on one pad port
+remove_duplicate_instances(c)
 c.write_gds(top_gds_filename, with_metadata=False)
 c.show()
 
@@ -3214,6 +3258,9 @@ pd.xmin = 0
 pd.ymin = 0
 # pd.show()
 pd.write_gds(powdet_gds_filename, with_metadata=False)
+
+check_no_duplicate_instances(top_gds_filename)
+check_no_duplicate_instances(powdet_gds_filename)
 
 
 # ============================================================
