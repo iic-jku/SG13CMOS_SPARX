@@ -1,0 +1,23 @@
+### bpf default (convex refit)
+[ OK ] verification/em/s-parameter/sparx160_bpf.s2p -> /o/def_bpf.spice  (ngspice, rms=8.10e-04  order=13 (7 poles)  sigma_max=1.000  dc=solvable, 2.6 s)
+       note: passivity enforced (convex refit, rms=8.10e-04)
+### bpf --convex-max-states 0
+[ OK ] verification/em/s-parameter/sparx160_bpf.s2p -> /o/nocvx_bpf.spice  (ngspice, rms=9.09e-04  order=13 (7 poles)  sigma_max=1.000  dc=solvable, 0.5 s)
+       note: passivity enforced (n_samples=200, rms=9.09e-04)
+       note: convex refit off (default limit 100 states)
+### wpd default (convex refit)
+[ OK ] verification/em/s-parameter/sparx160_wpd.s3p -> /o/def_wpd.spice  (ngspice, rms=3.19e-03  order=7 (4 poles)  sigma_max=1.000  dc=solvable, 6.0 s)
+       note: passivity enforced (convex refit, rms=3.19e-03)
+### wpd --convex-max-states 0
+[ OK ] verification/em/s-parameter/sparx160_wpd.s3p -> /o/nocvx_wpd.spice  (ngspice, rms=1.90e-04  order=7 (4 poles)  sigma_max=1.618  dc=solvable, 3.9 s)
+       note: passivity enforced (near-passive)
+       note: sigma_max 1.618 at 679 GHz, ABOVE ceiling 1.00
+       note: the constant term D, the model's value at infinite frequency, has sigma 1.243, and passivity enforcement cannot change D: try another Max order
+       note: convex refit off (default limit 100 states)
+### blc default (convex refit)
+[ OK ] verification/em/s-parameter/sparx160_blc.s4p -> /o/def_blc.spice  (ngspice, rms=5.50e-03  order=6 (3 poles)  sigma_max=1.000  dc=solvable, 3.0 s)
+       note: passivity enforced (convex refit, rms=5.50e-03)
+### blc --convex-max-states 0
+[ OK ] verification/em/s-parameter/sparx160_blc.s4p -> /o/nocvx_blc.spice  (ngspice, rms=9.88e-03  order=6 (3 poles)  sigma_max=1.000  dc=solvable, 0.5 s)
+       note: passivity enforced (n_samples=200, rms=9.88e-03)
+       note: convex refit off (default limit 100 states)
