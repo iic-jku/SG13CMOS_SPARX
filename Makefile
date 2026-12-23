@@ -512,6 +512,7 @@ copy-sparam: ## Copy the raw and de-embedded Touchstone files of an EM run to ve
 # Netlist Conversion Target
 snp2le: ## Convert an S-parameter Touchstone file to a lumped element netlist via a universal fit (usage: make snp2le SNP=<file.sNp> [ORDER=<N>] [LE_FORMAT=<spice|spectre>] [LE_OUT=<path>] [LE_NOISE=<noiseless|thermal>])
 	@if [ -z "$(SNP)" ]; then echo "ERROR: set the input Touchstone file, e.g. make snp2le SNP=verification/em/s-parameter/sparx160_blc.s4p"; exit 1; fi
+# 	--convex-max-states 0 keeps the passivity enforcement that wrote the committed models, the default convex refit of snp2le 0.2 changes the block fits
 	case "$(LE_FORMAT)" in \
 		spice)   SNP2LE_FORMAT=ngspice; DEFAULT_OUT=$(NET_SPICE_DIR)/$$(basename $(SNP) | sed -E 's/\.s[0-9]+p$$//I')_le.spice ;; \
 		spectre) SNP2LE_FORMAT=vacask;  DEFAULT_OUT=$(NET_SPECTRE_DIR)/$$(basename $(SNP) | sed -E 's/\.s[0-9]+p$$//I')_le.inc ;; \
@@ -525,7 +526,7 @@ snp2le: ## Convert an S-parameter Touchstone file to a lumped element netlist vi
 	OUT="$(LE_OUT)"; \
 	if [ -z "$$OUT" ]; then OUT="$$DEFAULT_OUT"; fi; \
 	mkdir -p "$$(dirname "$$OUT")"; \
-	snp2le -b convert $(SNP) --mode universal --order $(ORDER) --format $$SNP2LE_FORMAT $$NOISE_FLAG -o "$$OUT"
+	snp2le -b convert $(SNP) --mode universal --order $(ORDER) --convex-max-states 0 --format $$SNP2LE_FORMAT $$NOISE_FLAG -o "$$OUT"
 .PHONY: snp2le
 # ================================================================================================
 

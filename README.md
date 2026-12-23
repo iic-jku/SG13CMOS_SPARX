@@ -851,7 +851,7 @@ make copy-sparam SPARAM=sparx160_blc
 
 ### S-Parameter to Lumped Element Netlist Conversion
 
-Converts an S-parameter Touchstone file into a lumped element (LE) netlist with [snp2le](https://github.com/iic-jku/snp2le). The conversion performs a universal rational fit of the given order and writes a passivity-enforced `.subckt` model that can be resimulated in place of the full EM S-parameter model. The raw EM results (`sparx<FREQ>_<structure>.sNp`, see `copy-sparam`) are used as input.
+Converts an S-parameter Touchstone file into a lumped element (LE) netlist with [snp2le](https://github.com/iic-jku/snp2le). The conversion performs a universal rational fit of the given order and writes a passivity-enforced `.subckt` model that can be resimulated in place of the full EM S-parameter model. The raw EM results (`sparx<FREQ>_<structure>.sNp`, see `copy-sparam`) are used as input. The target passes `--convex-max-states 0`: snp2le 0.2.2 of the `2026.12` image refits models of up to 100 states (ports times order) with a convex passive refit by default, which changes the BPF, WPD and BLC fits, and with the switch it reproduces the committed models.
 
 - `SNP` is the input Touchstone file (default: the raw BPF EM result `verification/em/s-parameter/sparx160_bpf.s2p`).
 - `ORDER` sets the maximum model order (number of poles) of the universal fit (default: `13`).

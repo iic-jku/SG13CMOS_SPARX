@@ -650,7 +650,7 @@ make snp2le SNP=verification/em/s-parameter/sparx160_core.s7p \
     LE_NOISE=thermal
 ```
 
-`make snp2le` calls `snp2le -b convert` in universal mode with strict passivity. All four SPARX models are fitted from the raw Touchstone files, the EM results before de-embedding. `LE_FORMAT` selects `spice` (ngspice, `netlist/spice/*.spice`) or `spectre` (VACASK, `netlist/spectre/*.inc`), and `LE_NOISE` selects `noiseless` or `thermal`. Without `LE_OUT=` the output defaults to the BPF model whatever the input is, so always pass `LE_OUT=<path>`, or `LE_OUT=` (empty) for a name derived from the input file.
+`make snp2le` calls `snp2le -b convert` in universal mode with strict passivity and `--convex-max-states 0`. The switch keeps the passivity enforcement that wrote the committed models: snp2le 0.2.2 refits models of up to 100 states (ports times order) with a convex passive refit by default, which changes the BPF, WPD and BLC fits. All four SPARX models are fitted from the raw Touchstone files, the EM results before de-embedding. `LE_FORMAT` selects `spice` (ngspice, `netlist/spice/*.spice`) or `spectre` (VACASK, `netlist/spectre/*.inc`), and `LE_NOISE` selects `noiseless` or `thermal`. Without `LE_OUT=` the output defaults to the BPF model whatever the input is, so always pass `LE_OUT=<path>`, or `LE_OUT=` (empty) for a name derived from the input file.
 
 | Model | Input | Ports | Order | Noise |
 | :--- | :--- | :---: | :---: | :--- |
