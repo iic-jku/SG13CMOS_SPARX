@@ -4,97 +4,97 @@
   "levels": [
     {
       "p_lo_W": 1.1489013851188483e-08,
-      "nf_dsb_transient_dB": 82.5921683867146,
-      "nf_dsb_hbnoise_dB": 81.96035170131799,
-      "nf_dsb_pnoise_dB": 81.96158842290214,
-      "nf_dsb_quiescent_dB": 82.04072356909802,
-      "tn_over_hbnoise": 1.1565959545094766,
-      "rung_spread": 0.07626037339872349
+      "nf_dsb_transient_dB": 81.99418913299161,
+      "nf_dsb_hbnoise_dB": 81.9956034272092,
+      "nf_dsb_pnoise_dB": 81.99553431064513,
+      "nf_dsb_quiescent_dB": 82.07601900971437,
+      "tn_over_hbnoise": 0.9996743997389629,
+      "rung_spread": 0.08733705960312088
     },
     {
       "p_lo_W": 5.2798975709120324e-08,
-      "nf_dsb_transient_dB": 75.97102247039759,
-      "nf_dsb_hbnoise_dB": 75.3374206515716,
-      "nf_dsb_pnoise_dB": 75.33849272852311,
-      "nf_dsb_quiescent_dB": 75.41706165554912,
-      "tn_over_hbnoise": 1.1570714655298955,
-      "rung_spread": 0.07601312437802776
+      "nf_dsb_transient_dB": 75.37126543643589,
+      "nf_dsb_hbnoise_dB": 75.37272153923143,
+      "nf_dsb_pnoise_dB": 75.3724871850975,
+      "nf_dsb_quiescent_dB": 75.45235709529285,
+      "tn_over_hbnoise": 0.999664776131259,
+      "rung_spread": 0.08747505328745464
     },
     {
       "p_lo_W": 2.4264326530025936e-07,
-      "nf_dsb_transient_dB": 69.35318231639796,
-      "nf_dsb_hbnoise_dB": 68.71621846929506,
-      "nf_dsb_pnoise_dB": 68.7165337719096,
-      "nf_dsb_quiescent_dB": 68.79256053143042,
-      "tn_over_hbnoise": 1.1579675591937402,
-      "rung_spread": 0.0752922612794209
+      "nf_dsb_transient_dB": 68.7693110883352,
+      "nf_dsb_hbnoise_dB": 68.75174631808447,
+      "nf_dsb_pnoise_dB": 68.75075419817966,
+      "nf_dsb_quiescent_dB": 68.82785596732754,
+      "tn_over_hbnoise": 1.004052628130236,
+      "rung_spread": 0.08307307365113759
     },
     {
       "p_lo_W": 1.115092734372912e-06,
-      "nf_dsb_transient_dB": 62.749847688645985,
-      "nf_dsb_hbnoise_dB": 62.10294899035743,
-      "nf_dsb_pnoise_dB": 62.09980797263499,
-      "nf_dsb_quiescent_dB": 62.164279898547264,
-      "tn_over_hbnoise": 1.160619617131525,
-      "rung_spread": 0.07430099484287433
+      "nf_dsb_transient_dB": 62.16105995146724,
+      "nf_dsb_hbnoise_dB": 62.13953282473117,
+      "nf_dsb_pnoise_dB": 62.13508365773305,
+      "nf_dsb_quiescent_dB": 62.19957531672879,
+      "tn_over_hbnoise": 1.004969112424629,
+      "rung_spread": 0.08285562528351198
     },
     {
       "p_lo_W": 5.124526348228008e-06,
-      "nf_dsb_transient_dB": 56.168074596139874,
-      "nf_dsb_hbnoise_dB": 55.50720304694977,
-      "nf_dsb_pnoise_dB": 55.50860538459592,
-      "nf_dsb_quiescent_dB": 55.50033081012113,
-      "tn_over_hbnoise": 1.1643601340100016,
-      "rung_spread": 0.07368103495444589
+      "nf_dsb_transient_dB": 55.5670669532519,
+      "nf_dsb_hbnoise_dB": 55.54890566294858,
+      "nf_dsb_pnoise_dB": 55.54900663733899,
+      "nf_dsb_quiescent_dB": 55.53562614548181,
+      "tn_over_hbnoise": 1.0041905592020248,
+      "rung_spread": 0.0858077122321903
     },
     {
       "p_lo_W": 2.3550301678228798e-05,
-      "nf_dsb_transient_dB": 49.785324000351295,
-      "nf_dsb_hbnoise_dB": 49.06322373745988,
-      "nf_dsb_pnoise_dB": 49.06486433395217,
-      "nf_dsb_quiescent_dB": 48.75626142998567,
-      "tn_over_hbnoise": 1.1808938251772927,
-      "rung_spread": 0.04431058897379425
+      "nf_dsb_transient_dB": 49.17473740175812,
+      "nf_dsb_hbnoise_dB": 49.135491446492516,
+      "nf_dsb_pnoise_dB": 49.13592254950706,
+      "nf_dsb_quiescent_dB": 48.791556372149344,
+      "tn_over_hbnoise": 1.009077780309429,
+      "rung_spread": 0.0863514817312121
     },
     {
       "p_lo_W": 0.0002320120766639032,
-      "nf_dsb_transient_dB": 43.11919881382315,
-      "nf_dsb_hbnoise_dB": 42.33862242686708,
-      "nf_dsb_pnoise_dB": 42.26518148384783,
-      "nf_dsb_quiescent_dB": 39.99201558893328,
-      "tn_over_hbnoise": 1.1969108631714807,
-      "rung_spread": 0.038862359486251385
+      "nf_dsb_transient_dB": 43.44250432833977,
+      "nf_dsb_hbnoise_dB": 43.278540275391116,
+      "nf_dsb_pnoise_dB": 43.281103197942485,
+      "nf_dsb_quiescent_dB": 40.027307294867065,
+      "tn_over_hbnoise": 1.0384776680399157,
+      "rung_spread": 0.03531005161879852
     },
     {
       "p_lo_W": 0.0010662359849738367,
-      "nf_dsb_transient_dB": 45.10543696316651,
-      "nf_dsb_hbnoise_dB": 44.20825818056585,
-      "nf_dsb_pnoise_dB": 44.15782144710866,
-      "nf_dsb_quiescent_dB": 38.096159602725024,
-      "tn_over_hbnoise": 1.229478544244232,
-      "rung_spread": 0.25449416098223177
+      "nf_dsb_transient_dB": 45.06249202519438,
+      "nf_dsb_hbnoise_dB": 44.83345256451428,
+      "nf_dsb_pnoise_dB": 44.83326498151449,
+      "nf_dsb_quiescent_dB": 38.13144934405756,
+      "tn_over_hbnoise": 1.05415550044571,
+      "rung_spread": 0.00466241765432529
     },
     {
       "p_lo_W": 0.004900000000000001,
-      "nf_dsb_transient_dB": 47.07970802214571,
-      "nf_dsb_hbnoise_dB": 45.94081392098326,
-      "nf_dsb_pnoise_dB": 46.03139642775364,
-      "nf_dsb_quiescent_dB": 37.503057064258186,
-      "tn_over_hbnoise": 1.299846176740262,
-      "rung_spread": 0.026050025972200075
+      "nf_dsb_transient_dB": 47.025643863064786,
+      "nf_dsb_hbnoise_dB": 46.54747223198839,
+      "nf_dsb_pnoise_dB": 46.62330270129078,
+      "nf_dsb_quiescent_dB": 37.53834601817863,
+      "tn_over_hbnoise": 1.1163957275516265,
+      "rung_spread": 0.027592916460029038
     }
   ],
   "tn_minus_hbnoise_dB": [
-    0.6318166853966147,
-    1.1388941011624496
+    -0.0014561027955437567,
+    0.4781716310763997
   ],
   "pnoise_minus_hbnoise_dB": [
-    -0.07344094301924997,
-    0.09884866855027497
+    -0.004449166998121257,
+    0.0758304693023959
   ],
   "quiescent_minus_hbnoise_dB": [
-    -8.437756856725073,
-    0.08048331597039748
+    -9.009126213809758,
+    0.08053612067142524
   ],
   "source": "sparx_powdet_sbd_tb_tn_lo_vacask"
 }
