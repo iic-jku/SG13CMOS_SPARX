@@ -30,10 +30,11 @@ control
   var freq_rf=161G
   var ampl_lo=300m
 
-  // gmin: at its default of 1e-12 the gmin current of the parasitic PNP in
-  // schottky_nbl1 exceeds the junction current and reverses its sign for a
-  // third of the LO period. sp_bjt then subtracts that share of the flicker
-  // noise, and the noise figure reads 1 dB low.
+  // gmin: at its default of 1e-12 the gmin current of the reverse-biased
+  // cathode-substrate junction of the parasitic PNP in schottky_nbl1 exceeds
+  // the base current and reverses its sign for a third of the LO period.
+  // sp_bjt then subtracts that share of the flicker noise, and the noise
+  // figure reads 1 dB low.
   options gmin=1e-15
 
   // No include of the .save file: its operating-point saves bind to op and
@@ -74,11 +75,13 @@ control
   //     same sweep is written twice. nharm=15 because nine harmonics are not
   //     converged above P(1 dB): at +4 dBm they overstate the conversion of the
   //     fabricated detector by 8.4 dB against pac and against 25 harmonics. At
-  //     the -6.5 dBm of (2) and (3), 9 and 25 harmonics agree within 0.15 dB.
+  //     the -6.5 dBm of (2) and (3) nine harmonics are within 0.004 dB of the
+  //     pnoise of (5), within 0.13 dB for 16 cells. hbnoise takes a band
+  //     around the IF, the transient-noise bench over the LO needs its shape.
   sweep a_lo instance="vin2" parameter="ampl" from=1m to=1.4 mode="dec" points=6
     analysis powdet_nf_hbac_lo hbac freq=[freq_lo] nharm=15 outspur=[0] values=[2G]
   sweep a_lo_n instance="vin2" parameter="ampl" from=1m to=1.4 mode="dec" points=6
-    analysis powdet_nf_hbnoise_lo hbnoise freq=[freq_lo] nharm=15 in="vin3" inspur=[1] outspur=[0] out="out" values=[2G]
+    analysis powdet_nf_hbnoise_lo hbnoise freq=[freq_lo] nharm=15 in="vin3" inspur=[1] outspur=[0] out="out" values=[1.6G, 1.8G, 2G, 2.2G, 2.4G]
 
   // (5) The same conversion and pumped noise around the periodic steady state
   //     of the LO found by shooting, which shares no code with HB: pac is the

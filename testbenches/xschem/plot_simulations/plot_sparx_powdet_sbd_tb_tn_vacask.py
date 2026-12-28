@@ -225,8 +225,9 @@ def ref_at(fr, sr, f0):
 def band_to_centre(f0):
     """Value of the reference at f0 over its mean in the band of band_mean.
 
-    The PSD falls so steeply that this mean lies 0.6 dB above the value at
-    2 GHz, so the band means of the transient are scaled back to f0."""
+    The PSD falls and the lowest bands hold few Welch bins, so this mean lies
+    0.4 dB to 0.8 dB above the value at f0. The band means of the transient
+    are scaled back to f0 with it."""
     if ref_s is None:
         return 1.0
     ref = np.exp(np.interp(np.log(np.maximum(f, f[1])), np.log(ref_f), np.log(ref_s)))
@@ -250,7 +251,7 @@ for f0 in REPORT_F:
     q_asd = np.sqrt(ref_at(ref_f_q, ref_s_q, f0))
     tot = np.sqrt(k * band_mean(S[-1], f0)) / runs[-1]['ns']
     rows.append({'f_Hz': f0, 'asd_linear_V': lin, 'asd_ref_V': r_asd, 'asd_quiescent_V': q_asd,
-                 'asd_top_rung_normalised_V': tot})
+                 'asd_top_rung_normalised_V': tot, 'band_over_centre_dB': float(-10 * np.log10(k))})
     print(f'{f0:8.1e} {lin:11.3e} {r_asd:15.3e} {lin/r_asd:6.3f} {q_asd:13.3e} {lin/q_asd:6.3f} '
           f'{tot:11.3e} {tot/lin:7.2f}')
 print()
