@@ -248,7 +248,7 @@ Three results worth carrying forward. About 98 percent of the pumped output nois
 
 #### The simulator's gmin has to be far below its default
 
-The noise benches run at `gmin=1e-15`. At VACASK's default of 1e-12 the pumped noise comes out too low, because of the base current of the PNP. It is 20 pA at the dc operating point, but the LO swings the junction voltage by 150 mV and takes it down to 10 fA in every period. The current through `gmin` is then larger and has the opposite sign, so the base-collector current of the model reverses for a third of the LO period. `sp_bjt` gives the flicker noise power the sign of that current, and `hbnoise`, `pnoise` and the transient noise all subtract this share instead of adding it. Output noise of `hbnoise` at 15 harmonics (LO on) and of `noise` (LO off) against the result at `gmin=1e-18`:
+The noise benches run at `gmin=1e-15`. At VACASK's default of 1e-12 the pumped noise comes out too low, because of the base current of the PNP. It is 20 pA at the dc operating point, but the LO swings the junction voltage by 150 mV and takes it down to 10 fA in every period. The junction between cathode and substrate is reverse-biased, and its `gmin` current of 0.5 pA is then larger and has the opposite sign, so the base current of the model reverses for a third of the LO period. `sp_bjt` gives the flicker noise power the sign of that current, and `hbnoise`, `pnoise` and the transient noise all subtract this share instead of adding it. The sign is the cause: with the magnitude in its place, in a rebuilt `sp_bjt`, `hbnoise` at the default `gmin` reads 0.2 dB too high at 2 GHz instead of 0.9 dB too low, because the `gmin` current adds to the magnitude, and at 1e-15 nothing changes. Output noise of `hbnoise` at 15 harmonics (LO on) and of `noise` (LO off) against the result at `gmin=1e-18`:
 
 | `gmin` | m = 1, fabricated, 1 MHz | 2 GHz | m = 1, post-layout, 1 MHz | 2 GHz | m = 16, 1 MHz | 2 GHz |
 |---|---|---|---|---|---|---|
@@ -281,8 +281,8 @@ The bench repeats the fixed-LO analyses and the noise LO sweep around the period
 | | m = 1, fabricated | m = 1, post-layout | m = 16 |
 |---|---|---|---|
 | `pac` − `hbac`, conversion, both sidebands, 1 kHz to 5 GHz | +0.005 to +0.007 dB | -0.010 to -0.007 dB | +0.011 to +0.029 dB |
-| `pnoise` − `hbnoise`, output noise, 1 kHz to 5 GHz | +0.001 to +0.004 dB | -0.005 to -0.001 dB | +0.02 to +0.13 dB |
-| NF_DSB at 2 GHz, `pnoise` and `hbnoise` | 43.30 and 43.30 dB | 43.73 and 43.73 dB | 27.36 and 27.26 dB |
+| `pnoise` − `hbnoise`, output noise, 1 kHz to 5 GHz | +0.001 to +0.004 dB | -0.005 to -0.001 dB | +0.02 to +0.12 dB |
+| NF_DSB at 1.99 GHz, `pnoise` and `hbnoise` | 43.30 and 43.30 dB | 43.73 and 43.73 dB | 27.36 and 27.26 dB |
 | `pnoise` − HB, NF against LO drive, -56 dBm to +6.9 dBm | -0.00 to +0.08 dB | -0.07 to +0.01 dB | -0.06 to +0.01 dB |
 | `pnoise` `gain` against `pac` | 1.5e-12 dB | 4e-12 dB | 1.2e-11 dB |
 
@@ -328,7 +328,7 @@ Transient noise and `hbnoise` share no code path, so a transient with the LO on 
 
 The transient lies between -1.2 dB and +0.7 dB of `hbnoise` and 2.3 to 4.5 dB above the small-signal noise at the dc operating point, and the three rungs collapse onto one curve within 2 percent when normalised by `noisescale`, so the ladder is in its linear regime. The bench costs about 4 minutes and is part of `sim-all`.
 
-**Band mean against band mean.** The transient value at an IF is the mean over plus and minus 20 percent around it, because a single 100 MHz bin scatters too much. The spectrum falls, so this mean lies above the value at the center, for `hbnoise` by 0.06, 0.10, 0.60 and 0.71 dB at the four IFs. The scripts therefore scale the mean back to the center with the shape of `hbnoise`. Until 2026-12-28 they did not, and most of the 0.6 to 1.1 dB by which the transient was reported to lie above `hbnoise`, in the NorCAS 2026 paper as well, was this effect.
+**Band mean against band mean.** The transient value at an IF is the mean over plus and minus 20 percent around it, because a single 100 MHz bin scatters too much. The spectrum falls and the lowest bands hold only two and four bins, so this mean differs from the value at the center: for `hbnoise` over the same bins it lies 0.48, 0.43, 0.76 and 0.57 dB above it at the four IFs. The scripts therefore scale the mean back to the center with the shape of `hbnoise`. Until 2026-12-28 they did not, and most of the 0.6 to 1.1 dB by which the transient was reported to lie above `hbnoise`, in the NorCAS 2026 paper as well, was this effect.
 
 A change of the VACASK build or of the deck gives the same seed another noise realisation. The values above then move within the seed scatter below.
 
@@ -343,18 +343,18 @@ The figure is the fabricated detector at -6.5 dBm of LO. All curves share the `h
 - At -6.5 dBm the signal diode rectifies about 10 uA on top of its 30 uA bias (the detected output moves from -7.0 mV to -16.4 mV across the 920 Ohm transimpedance), so every noise source that scales with current is evaluated at the wrong current in the analysis at the dc operating point.
 - The parasitic PNP of the signal diode carries 92 percent of the pumped output noise at 1 GHz. Its flicker noise follows `kf Ib^0.53`, and its base current follows the junction voltage exponentially, so the LO modulates the flicker noise with `Ib(t)^0.265`. The IF sees the average of this modulation, and the noise power grows by the square of the mean of `Ib(t)^0.265` over `Ib0^0.53`. In the HB solution the junction swings by 150 mV at 159 GHz around a mean that is 15 mV below its value at the dc operating point, which gives a factor of 2.8. The simulated contribution grows by 2.5 to 2.7.
 - The shot noise of the Schottky junction doubles, the average current is up and the white source folds from the sidebands, but it is 1 percent of the total. The thermal sources of the transimpedance amplifier and of the series resistance move by less than 10 percent, as they should. The replica diode's PNP drops to 0.77 of its contribution at the dc operating point: it is not pumped, and its transfer to the differential output changes with the operating point of the signal branch.
-- The ratio of the totals is not flat because the mix is not: at low IF the replica PNP still holds an eighth of the pumped noise and pulls the ratio down to 1.9, at 1 GHz the signal PNP dominates and the ratio is 2.4, above the video pole the flat thermal sources, which the LO barely touches, take a larger share and the ratio falls to 1.5 at 5 GHz.
+- The ratio of the totals is not flat because the mix is not: at low IF the replica PNP still holds an eighth of the pumped noise and pulls the ratio down to 1.9, at 1 GHz the signal PNP dominates and the ratio is 2.4, above the video pole the flat thermal sources, which the LO barely touches, take a larger share and the ratio falls to 1.6 at 5 GHz.
 
 Nothing in that list is new physics. The small-signal noise at the dc operating point is what every bench had to use before a periodic noise analysis existed, and it is optimistic by exactly the amount the pumped current adds, so the older 38 to 40 dB figures have to be read as lower bounds.
 
-**Transient against `hbnoise`: the same within 0.1 dB.** Eight ladders that differ only in `noiseseed`, each in a deck of its own, lie -0.01 dB from `hbnoise` in the mean output noise from 1 GHz to 5 GHz, with a standard error of 0.06 dB. A single seed scatters by 0.2 dB in this mean and by more at a single IF:
+**Transient against `hbnoise`: the same within 0.1 dB.** Eight ladders at -6.3 dBm that differ only in `noiseseed`, each in a deck of its own, lie -0.08 dB from `hbnoise` at the same LO level in the mean output noise from 1 GHz to 5 GHz, with a standard error of 0.06 dB. A single seed scatters by 0.2 dB in this mean and by more at a single IF:
 
 | IF | mean of eight seeds | against `hbnoise` | standard error of the mean | scatter of one seed | `hbnoise` |
 |---|---|---|---|---|---|
-| 0.5 GHz | 48.8 dB | +0.07 dB | 0.19 dB | 0.5 dB | 48.8 dB |
-| 1 GHz | 46.0 dB | +0.06 dB | 0.18 dB | 0.5 dB | 45.9 dB |
-| 2 GHz | 43.4 dB | +0.11 dB | 0.16 dB | 0.4 dB | 43.3 dB |
-| 3 GHz | 41.9 dB | -0.10 dB | 0.15 dB | 0.4 dB | 42.0 dB |
+| 0.5 GHz | 48.8 dB | -0.01 dB | 0.19 dB | 0.5 dB | 48.8 dB |
+| 1 GHz | 45.9 dB | -0.02 dB | 0.18 dB | 0.5 dB | 45.9 dB |
+| 2 GHz | 43.3 dB | +0.04 dB | 0.16 dB | 0.4 dB | 43.3 dB |
+| 3 GHz | 41.8 dB | -0.17 dB | 0.15 dB | 0.4 dB | 42.0 dB |
 
 The committed ladder uses seed 1. `hbnoise`, `pnoise` and the transient share the device models but not the noise algorithm, so their agreement excludes an error in the folding, not one in the models. The second simulator of [3.8](#38-transient-noise-in-ngspice) covers a part of that.
 
@@ -376,35 +376,35 @@ The committed ladder uses seed 1. `hbnoise`, `pnoise` and the transient share th
 
 ![Noise figure against LO drive from hbnoise, pnoise, transient noise and the small-signal noise at the dc operating point](plot_simulations/figures/sparx_powdet_sbd_nf_lo_compare.png)
 
-The bench takes the comparison of the previous section from the IF axis to the LO axis, at the 2 GHz IF of the NF bench's LO sweep. The script averages the linear term of each ladder over a band of plus and minus 20 percent around 2 GHz and turns it into a noise figure with the `hbac` conversion of the LO sweep at the same drive, so all four estimates share one denominator. `pnoise` and the small-signal noise at the dc operating point come from the NF bench's JSON.
+The bench takes the comparison of the previous section from the IF axis to the LO axis, at the 2 GHz IF of the NF bench's LO sweep. The script averages the linear term of each ladder over a band of plus and minus 20 percent around 2 GHz, scales it to 2 GHz with the shape of `hbnoise` at the same drive, which the NF bench samples at five frequencies, and turns it into a noise figure with the `hbac` conversion of the LO sweep, so all four estimates share one denominator. The band mean lies 0.70 dB above the value at 2 GHz at low drive and 0.83 dB at +6.9 dBm. `pnoise` and the small-signal noise at the dc operating point come from the NF bench's JSON.
 
 | LO | transient, linear term | `hbnoise` | `pnoise` | small-signal noise at the dc operating point |
 |---|---|---|---|---|
-| -49.4 dBm | 82.0 dB | 82.0 dB | 82.0 dB | 82.1 dB |
-| -42.8 dBm | 75.4 dB | 75.4 dB | 75.4 dB | 75.5 dB |
-| -36.2 dBm | 68.8 dB | 68.8 dB | 68.8 dB | 68.8 dB |
-| -29.5 dBm | 62.2 dB | 62.1 dB | 62.1 dB | 62.2 dB |
-| -22.9 dBm | 55.6 dB | 55.5 dB | 55.5 dB | 55.5 dB |
-| -16.3 dBm | 49.2 dB | 49.1 dB | 49.1 dB | 48.8 dB |
-| -6.3 dBm | 43.4 dB | 43.3 dB | 43.3 dB | 40.0 dB |
-| +0.3 dBm | 45.1 dB | 44.8 dB | 44.8 dB | 38.1 dB |
-| +6.9 dBm | 47.0 dB | 46.5 dB | 46.6 dB | 37.5 dB |
+| -49.4 dBm | 81.9 dB | 82.0 dB | 82.0 dB | 82.1 dB |
+| -42.8 dBm | 75.3 dB | 75.4 dB | 75.4 dB | 75.5 dB |
+| -36.2 dBm | 68.7 dB | 68.8 dB | 68.8 dB | 68.8 dB |
+| -29.5 dBm | 62.1 dB | 62.1 dB | 62.1 dB | 62.2 dB |
+| -22.9 dBm | 55.5 dB | 55.5 dB | 55.5 dB | 55.5 dB |
+| -16.3 dBm | 49.1 dB | 49.1 dB | 49.1 dB | 48.8 dB |
+| -6.3 dBm | 43.3 dB | 43.3 dB | 43.3 dB | 40.0 dB |
+| +0.3 dBm | 44.9 dB | 44.8 dB | 44.8 dB | 38.1 dB |
+| +6.9 dBm | 46.8 dB | 46.5 dB | 46.6 dB | 37.5 dB |
 
 - `pnoise` stays within 0.08 dB of `hbnoise` over the whole 20-point LO sweep on all three detector versions.
 - The small-signal noise at the dc operating point leaves the other three above about -16 dBm. It is 3.3 dB optimistic at the noise-figure minimum and 9.0 dB at +6.9 dBm, where it keeps falling while `hbnoise`, `pnoise` and the transient rise.
-- The transient lies 0.0 dB to 0.5 dB above `hbnoise`, inside the scatter of one seed below. It follows the rise past compression, 3.6 dB from -6.3 to +6.9 dBm against 3.3 dB, where the small-signal noise at the dc operating point falls by 2.5 dB.
+- The transient lies -0.1 dB to +0.3 dB from `hbnoise`, inside the scatter of one seed below. It follows the rise past compression, 3.5 dB from -6.3 to +6.9 dBm against 3.3 dB, where the small-signal noise at the dc operating point falls by 2.5 dB.
 
 **The distance of one ladder to `hbnoise` is its noise realization.** Eight seeds at five of the levels, one process per seed and level outside the flow, give for the transient against `hbnoise`:
 
 | LO | mean of eight seeds | standard error | single seeds |
 |---|---|---|---|
-| -29.5 dBm | +0.03 dB | 0.12 dB | -0.59 to +0.44 dB |
-| -16.3 dBm | +0.03 dB | 0.12 dB | -0.59 to +0.50 dB |
-| -6.3 dBm | +0.06 dB | 0.16 dB | -0.79 to +0.82 dB |
-| +0.3 dBm | +0.09 dB | 0.17 dB | -0.84 to +0.93 dB |
-| +6.9 dBm | +0.25 dB | 0.18 dB | -0.72 to +1.08 dB |
+| -29.5 dBm | +0.08 dB | 0.12 dB | -0.54 to +0.50 dB |
+| -16.3 dBm | +0.07 dB | 0.12 dB | -0.55 to +0.54 dB |
+| -6.3 dBm | +0.04 dB | 0.16 dB | -0.81 to +0.80 dB |
+| +0.3 dBm | +0.03 dB | 0.17 dB | -0.89 to +0.87 dB |
+| +6.9 dBm | +0.18 dB | 0.18 dB | -0.80 to +1.01 dB |
 
-The mean agrees with `hbnoise` within 1.5 standard errors at every level. The offset of one seed changes by less than 0.7 dB over the LO range, while the seeds differ by up to 1.8 dB at one level. `noiseseed` does not pin the realization independently of the deck: any added analysis changes the random numbers of every level, even one appended at the end. Within one level the three rungs see the same realization, as the ladder split needs. The noise figure at one IF from a single 100 ns record is therefore good to about 1 dB. The bench keeps seed 1, the seed of the TN bench.
+The mean agrees with `hbnoise` within one standard error at every level. The offset of one seed changes by less than 0.6 dB over the LO range, while the seeds differ by up to 1.8 dB at one level. `noiseseed` does not pin the realization independently of the deck: any added analysis changes the random numbers of every level, even one appended at the end. Within one level the three rungs see the same realization, as the ladder split needs. The noise figure at one IF from a single 100 ns record is therefore good to about 1 dB. The bench keeps seed 1, the seed of the TN bench.
 
 **Limits.**
 
@@ -470,15 +470,16 @@ The Magic row is the variant: the raw Magic netlist, without the ground idealiza
 
 From version 48 on ngspice simulates the noise of the devices in a transient (`noisefmax`, `noiseseed`, `noisescale` and `noiseosr` on the `tran` line). That gives the detector noise figure an estimate from a second simulator, with its own integrator, its own noise generator and its own BJT code. Only the model cards are shared with VACASK. The script averages the spectra of the four seeds and turns them into a noise figure with the conversion of the NF bench:
 
-| IF | ngspice transient, mean and standard error | `hbnoise` | VACASK transient, [3.4](#34-transient-noise-the-independent-check-of-hbnoise) |
-|---|---|---|---|
-| 0.5 GHz | 48.47 ± 0.04 dB | 48.78 dB | 47.61 dB |
-| 1 GHz | 45.85 ± 0.29 dB | 45.90 dB | 46.58 dB |
-| 2 GHz | 43.19 ± 0.21 dB | 43.29 dB | 43.30 dB |
-| 3 GHz | 42.53 ± 0.19 dB | 42.01 dB | 41.62 dB |
+| IF | ngspice transient, mean of four seeds | single seeds | `hbnoise` | VACASK transient, one seed, [3.4](#34-transient-noise-the-independent-check-of-hbnoise) |
+|---|---|---|---|---|
+| 0.5 GHz | 48.5 dB | 48.4 to 48.6 dB | 48.8 dB | 47.6 dB |
+| 1 GHz | 45.9 dB | 44.9 to 46.4 dB | 45.9 dB | 46.6 dB |
+| 2 GHz | 43.2 dB | 42.8 to 43.7 dB | 43.3 dB | 43.3 dB |
+| 3 GHz | 42.5 dB | 42.2 to 43.0 dB | 42.0 dB | 41.6 dB |
 
-- **ngspice and `hbnoise` agree.** The mean output noise from 1 GHz to 5 GHz is 0.1 ± 0.1 dB above `hbnoise`. The script stops with an error above 0.5 dB.
-- **The comparison is what exposed the [`gmin` error](#the-simulators-gmin-has-to-be-far-below-its-default).** ngspice takes the magnitude of the base current in the flicker noise, so it has no sign to lose. At the default `gmin` of 1e-12 in both simulators it lies 1.3 dB above `hbnoise`, and the script fails.
+- **ngspice agrees with `hbnoise` within 0.5 dB at each IF and within 0.1 dB in the mean.** The mean output noise from 1 GHz to 5 GHz is 0.1 ± 0.1 dB above `hbnoise`, with the standard error of four seeds. The script stops with an error above 0.5 dB. A single IF averages only two to ten bins, so its value scatters more, and the narrow spread of the four seeds at 0.5 GHz is chance: the scatter of one seed there is 0.5 dB in VACASK.
+- **The comparison is what exposed the [`gmin` error](#the-simulators-gmin-has-to-be-far-below-its-default).** ngspice takes the magnitude of the base current in the flicker noise, so it has no sign to lose. At the default `gmin` of 1e-12 in both simulators it lies 1.3 dB above `hbnoise`, and the script fails. About 1.0 dB of that is `hbnoise` reading low. The rest is ngspice reading 0.24 dB high, because the magnitude includes the `gmin` current, so this bench sets `gmin=1e-15` as well.
+- **The other two versions agree as well.** With `VARIANT` the same mean is +0.04 ± 0.16 dB for the post-layout detector and +0.08 ± 0.06 dB for 16 cells. These results are not committed.
 - **The noise is in its linear range.** The runs at `noisescale` 0.01 and 0.1 with the same seed agree within 0.01 dB after normalisation.
 
 **Limits.**
@@ -487,7 +488,7 @@ From version 48 on ngspice simulates the noise of the devices in a transient (`n
 - ngspice reads the spectral density of each source once per step of its noise grid, whose rate is `2*noiseosr*noisefmax`. A rate at the LO frequency reads 2.4 dB low and one at twice the LO 3.0 dB low. `noiseosr=32` puts it at 1280 GHz, eight times the LO.
 - ngspice counts the capacitor current of a junction as shot noise in a transient ([ngspice bug 939](https://sourceforge.net/p/ngspice/bugs/939/)). On this detector that adds less than 0.05 dB.
 - `noisefmax` leaves out the white noise around the LO harmonics that `hbnoise` folds to the IF. The white noise of the signal diode is 3 percent of the output noise at 2 GHz, which bounds the effect.
-- About 5 minutes for the fabricated design.
+- About 5 minutes for the fabricated design and for 16 cells, 26 minutes post-layout.
 
 ## 4. Receiver and top level
 
@@ -645,7 +646,7 @@ These cost real time to find, and none of them announce themselves.
 - **An HB result past P(1 dB) is not converged at nine harmonics.** On the detector nine harmonics overstated the conversion by 8.4 dB at +4 dBm of LO, and the noise figure came out falling where it rises. Check it with `pss` plus `pac` or `pnoise`, or sweep the harmonic count, see [the harmonic count](#nine-harmonics-are-not-enough-above-compression).
 - **The default `gmin` of 1e-12 S makes the noise of a pumped pA junction too low**, by 1 dB on this detector, and no warning appears. Repeat a noise run once with a much smaller `gmin`, see [gmin](#the-simulators-gmin-has-to-be-far-below-its-default). Two analyses of one simulator do not show it, a second simulator does.
 - **Transient noise has a floor that comes from the Newton tolerance** and does not scale with `noisescale`. At VACASK's default tolerances the smallest rung read 5 dB too high at +0.3 dBm of LO. Two rungs that agree after normalisation exclude it, `reltol=1e-4 vntol=1e-9 abstol=1e-15` removes it.
-- **Compare a band mean only with a band mean.** On a falling spectrum the mean over plus and minus 20 percent lies above the value at the center, 0.6 dB at 2 GHz on this detector.
+- **Compare a band mean only with a band mean.** On a falling spectrum the mean over plus and minus 20 percent lies above the value at the center, 0.8 dB at 2 GHz on this detector. Take the reference over the same bins, a continuous band gives another value where few bins fall into it.
 - **A transient or shooting PSS on the full-core fit aborts if its first steps are a few femtoseconds.** From rest, step control cuts the step below 1 fs within the first 5 fs, Newton then stops passing its residual check while the solution no longer moves, and the run ends in "Timestep too small" with a worst delta of zero. A PSS starts at T/1000 = 6.3 fs, so it fails by default, and with `stabstep=10f` it still fails at -6 dBm of LO. The receiver benches use `step=10f` and more for transients and `stabstep=50f` for the PSS, see [the receiver noise figure](#42-receiver-noise-figure-from-four-noise-estimates).
 - **A transient after HB analyses in the same deck can need an operating point of its own.** The post-layout receiver transient aborted with "Timestep too small" until `op2` solved a fresh one right before it, and neither `tran_itl=50` nor a `nodeset` from an earlier operating point helped.
 - **Check the technology line in a PEX header before believing it.** Running the extraction under the container's default PDK produces a netlist that is missing Metal5, TopMetal2, the MIM capacitors and both diodes, and it exits cleanly.

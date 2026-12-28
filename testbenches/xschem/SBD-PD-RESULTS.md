@@ -59,7 +59,7 @@ Fig. 7 of the paper plots these data files unchanged, as of commit `147c455`:
 | NEP at 1 GHz, $m = 1$, post-layout, $m = 16$ | 225.9, 247.2, 13.5 pW/sqrt(Hz) | 227.0, 248.3, 14.0 pW/sqrt(Hz) |
 | MDS, $m = 1$, post-layout, $m = 16$ | -16.58, -16.25, -27.30 dBm | -16.56, -16.22, -27.04 dBm |
 | small-signal estimate optimistic at the minimum and at +6.9 dBm | 2.35 dB, 8.44 dB | 3.25 dB, 9.01 dB |
-| transient noise above `hbnoise` | 0.63 dB to 1.14 dB | 0.00 dB to 0.48 dB |
+| transient noise against `hbnoise` | +0.63 dB to +1.14 dB | -0.09 dB to +0.27 dB |
 
 The dc operating point (Section 2) and the power and current budget (Section 4.4) are read from the rawfiles that the same `make` targets write to `simulations/`, which is not committed. VACASK's `python/rawfile.py` reads them.
 
@@ -557,7 +557,7 @@ The largest magnitude is 0.18 dB, the "within 0.2 dB" of the text.
 | +0.28 dBm | 45.11 dB | 44.21 dB | 44.16 dB | 38.10 dB | +0.90 dB | +6.11 dB |
 | +6.90 dBm | 47.08 dB | 45.94 dB | 46.03 dB | 37.50 dB | +1.14 dB | +8.44 dB |
 
-The transient lies 0.63 dB to 1.14 dB above `hbnoise`, the "0.6 dB to 1.1 dB above" of the text. That offset depends on the noise realization of the transient by up to about 1 dB, see [README, 3.5](README.md#35-noise-figure-against-lo-drive-from-four-noise-estimates). About 0.6 dB of it is not noise: the script of that commit compared the mean of the transient over plus and minus 20 percent of the IF with the value of `hbnoise` at the center, and a falling spectrum has a mean above its center value. The small-signal noise at the dc operating point is 2.35 dB optimistic at the minimum and 8.44 dB at +6.9 dBm, the "2.3 dB" and "8.4 dB" of the text. It keeps falling above -16 dBm, because the conversion keeps rising while its noise stays that of the unpumped diode. With the LO on, the average diode current rises, the PNP flicker of the detector diode grows with its base current, and the noise outruns the conversion, so all three large-signal analyses show the noise figure rising past its minimum.
+The transient lies 0.63 dB to 1.14 dB above `hbnoise`, the "0.6 dB to 1.1 dB above" of the text. That offset depends on the noise realization of the transient by up to about 1 dB, see [README, 3.5](README.md#35-noise-figure-against-lo-drive-from-four-noise-estimates). Between 0.70 dB and 0.82 dB of it, rising with the LO power, is not noise: the script of that commit compared the mean of the transient over plus and minus 20 percent of the IF with the value of `hbnoise` at the center, and a falling spectrum has a mean above its center value. The small-signal noise at the dc operating point is 2.35 dB optimistic at the minimum and 8.44 dB at +6.9 dBm, the "2.3 dB" and "8.4 dB" of the text. It keeps falling above -16 dBm, because the conversion keeps rising while its noise stays that of the unpumped diode. With the LO on, the average diode current rises, the PNP flicker of the detector diode grows with its base current, and the noise outruns the conversion, so all three large-signal analyses show the noise figure rising past its minimum.
 
 ![Noise figure of the fabricated detector at 2 GHz IF against LO power, four noise estimates](plot_simulations/figures/sparx_powdet_sbd_nf_lo_compare.png)
 
