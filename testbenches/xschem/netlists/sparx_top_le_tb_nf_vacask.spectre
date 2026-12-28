@@ -1,4 +1,4 @@
-// sch_path: /foss/designs/SG13CMOS_SPARX/testbenches/xschem/sparx_top_le_tb_nf_vacask.sch
+// sch_path: /foss/designs/designs/SG13G2_SPARX160/testbenches/xschem/sparx_top_le_tb_nf_vacask.sch
 //subckt sparx_top_le_tb_nf_vacask ( )
 vlo ( lo_src GND ) vsource type="sine" sinedc=0 ampl=0 freq=freq_lo 
 Rlo ( vlo lo_src ) resistor r=50 $mfactor=1 
@@ -17,7 +17,7 @@ E1 ( out1 GND vout1 vref1 ) vcvs gain=1
 E2 ( out2 GND vout2 vref2 ) vcvs gain=1 
 E3 ( out3 GND vout3 vref3 ) vcvs gain=1 
 E4 ( out4 GND vout4 vref4 ) vcvs gain=1 
-x1 ( vout2 vout1 VDD GND vref1 vref2 vrf vlo vout4 vref4 vref3 vout3 ) sparx_top_le 
+x1 ( vout2 vout1 VDD GND vref1 vref2 vrf vlo vout4 vref4 vref3 VDD vout3 ) sparx_top_le 
 //// begin user architecture code
 
 
@@ -40,6 +40,9 @@ control
   var freq_rf=161G
   var ampl_lo=2.52
   var tper_lo=1/freq_lo
+
+  // gmin as in the detector NF bench: its default of 1e-12 reads 1 dB low.
+  options gmin=1e-15
 
   // No include of the .save file: its operating-point saves bind to op and
   // noise but not to hbac or hbnoise, which then write no rawfile. The default
@@ -145,12 +148,12 @@ include "../../../netlist/spectre/sparx_core_le.inc"
 //ends
 
 // expanding   symbol:  sparx_top_le.sym # of pins=20
-// sym_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_top_le.sym
-// sch_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_top_le.sch
-subckt sparx_top_le ( vout2 vout1 vdd vss vref1 vref2 vrf vlo vout4 vref4 vref3 vout3 )
+// sym_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_top_le.sym
+// sch_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_top_le.sch
+subckt sparx_top_le ( vout2 vout1 vdd1 vss vref1 vref2 vrf vlo vout4 vref4 vref3 vdd2 vout3 )
 //.ipin vrf
 //.opin vout1
-//.iopin vdd
+//.iopin vdd1
 //.opin vref1
 //.opin vref2
 //.opin vout2
@@ -158,7 +161,7 @@ subckt sparx_top_le ( vout2 vout1 vdd vss vref1 vref2 vrf vlo vout4 vref4 vref3 
 //.iopin vss
 //.iopin vss
 //.opin vout3
-//.iopin vdd
+//.iopin vdd2
 //.opin vref3
 //.opin vref4
 //.opin vout4
@@ -168,18 +171,18 @@ subckt sparx_top_le ( vout2 vout1 vdd vss vref1 vref2 vrf vlo vout4 vref4 vref3 
 //.iopin vss
 //.iopin vss
 //.iopin vss
-x1 ( vout1 vref1 vdd net1 vss ) sparx_powdet_sbd 
-x2 ( vout2 vref2 vdd net2 vss ) sparx_powdet_sbd 
-x3 ( vout3 vref3 vdd net3 vss ) sparx_powdet_sbd 
-x9 ( vout4 vref4 vdd net4 vss ) sparx_powdet_sbd 
+x1 ( vout1 vref1 vdd1 net1 vss ) sparx_powdet_sbd 
+x2 ( vout2 vref2 vdd1 net2 vss ) sparx_powdet_sbd 
+x3 ( vout3 vref3 vdd2 net3 vss ) sparx_powdet_sbd 
+x9 ( vout4 vref4 vdd2 net4 vss ) sparx_powdet_sbd 
 XR1 ( net5 vss vss ) rsil w=0.5e-6 l=2.5e-6 m=1 mm_ok=1 
 x4 ( vlo vrf net1 net2 net4 net3 net5 ) sparx_core_le 
 ends 
 
 
 // expanding   symbol:  sparx_powdet_sbd.sym # of pins=5
-// sym_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_powdet_sbd.sym
-// sch_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_powdet_sbd.sch
+// sym_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_powdet_sbd.sym
+// sch_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_powdet_sbd.sch
 subckt sparx_powdet_sbd ( vout vref vdd rfin vss )
 //.ipin rfin
 //.opin vout
@@ -209,9 +212,9 @@ ground GND
 global VDD 
 //// begin user architecture code
 model vsource vsource
-load "resistor.osdi"
-model resistor resistor
 load "capacitor.osdi"
 model capacitor capacitor
+load "resistor.osdi"
+model resistor resistor
 model vcvs vcvs
 //// end user architecture code

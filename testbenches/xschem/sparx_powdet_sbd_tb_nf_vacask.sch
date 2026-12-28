@@ -68,6 +68,12 @@ control
   var freq_rf=161G
   var ampl_lo=300m
 
+  // gmin: at its default of 1e-12 the gmin current of the parasitic PNP in
+  // schottky_nbl1 exceeds the junction current and reverses its sign for a
+  // third of the LO period. sp_bjt then subtracts that share of the flicker
+  // noise, and the noise figure reads 1 dB low.
+  options gmin=1e-15
+
   // No include of the .save file: its operating-point saves bind to op and
   // noise but not to hbac or hbnoise, which then write no rawfile.
   // save full keeps every noise contribution for the contributor ranking.
