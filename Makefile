@@ -567,6 +567,8 @@ sim-xschem: ## Run a testbench simulation with Xschem in batch mode (usage: make
 	$(if $(findstring top_le_tb_tn_vacask,$(TB)),POWDET_VARIANT=$(VARIANT) python3 $(SIM_PLOT_DIR)/plot_sparx_top_le_tb_tn_vacask.py)
 #	The detector input match from ngspice is checked against the VACASK PSS bench of the same variant.
 	$(if $(findstring powdet_sbd_tb_acsp_ngspice,$(TB)),POWDET_VARIANT=$(VARIANT) python3 $(SIM_PLOT_DIR)/check_sparx_powdet_sbd_tb_acsp_ngspice.py)
+#	The ngspice transient noise is checked against hbnoise of the VACASK NF bench of the same variant.
+	$(if $(findstring powdet_sbd_tb_tn_ngspice,$(TB)),POWDET_VARIANT=$(VARIANT) python3 $(SIM_PLOT_DIR)/plot_sparx_powdet_sbd_tb_tn_ngspice.py)
 .PHONY: sim-xschem
 
 sim-powdet-variants: ## Run the power-detector PSS and NF testbenches for the m16 and m1_pex design variants, the ngspice input match of both extractions and the post-layout ngspice transient (usage: make sim-powdet-variants)
@@ -583,7 +585,7 @@ sim-view-xschem: ## Plot Xschem simulation results (usage: make sim-view-xschem 
 	SHOW_PLOTS=1 python3 $(SIM_PLOT_DIR)/$(SCRIPT).py
 .PHONY: sim-view-xschem
 
-sim-all: ## Run 22 of the 25 Xschem testbenches, all but the transients of the passive LE models (usage: make sim-all)
+sim-all: ## Run 23 of the 26 Xschem testbenches, all but the transients of the passive LE models (usage: make sim-all)
 	$(MAKE) sim-xschem TB=sparx_bpf_le_tb_acsp_ngspice
 	$(MAKE) sim-xschem TB=sparx_bpf_le_tb_acsp_vacask
 	$(MAKE) sim-xschem TB=sparx_wpd_le_tb_acsp_ngspice
@@ -602,6 +604,8 @@ sim-all: ## Run 22 of the 25 Xschem testbenches, all but the transients of the p
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_nf_vacask
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_tn_vacask
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_tn_lo_vacask
+# 	Needs ngspice 48. It follows the NF and TN benches it is compared with.
+	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_tn_ngspice
 # 	The ngspice input match follows the PSS testbench whose input impedance it is checked against.
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_acsp_ngspice
 	$(MAKE) sim-powdet-variants
