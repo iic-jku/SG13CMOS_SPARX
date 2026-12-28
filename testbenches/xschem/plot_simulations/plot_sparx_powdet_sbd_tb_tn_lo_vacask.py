@@ -1,16 +1,18 @@
 # SPDX-FileCopyrightText: 2026 The SPARX Team
 # SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
-# Description: Noise figure of the SBD detector against LO power from four noise estimates, with the transient-noise ladder at five LO levels.
+# Description: Noise figure of the SBD detector against LO power from four noise estimates, with the transient-noise ladder at nine LO levels.
 
 # TRANSIENT NOISE OF THE SBD POWER DETECTOR AGAINST LO DRIVE.
 #
-# The testbench runs the noisescale ladder of the TN bench at five LO levels.
+# The testbench runs the noisescale ladder of the TN bench at nine LO levels.
 # At each level the output PSD is split as in plot_sparx_powdet_sbd_tb_tn_vacask.py,
 #
 #   S_out(f, x) = a(f) * x + b(f) * x^2,     x = noisescale^2,
 #
 # from the two extreme rungs, and the linear term a is averaged over the
-# band +-20 % around the 2 GHz IF of the NF bench's LO sweep. The levels are
+# band +-20 % around the 2 GHz IF of the NF bench's LO sweep. The PSD falls so
+# steeply there that this average lies 0.6 dB above the value at 2 GHz, so it
+# is scaled back with the shape of hbnoise over the IF. The levels are
 # points of that sweep's grid, so the noise figure follows with the same
 # hbac conversion in the denominator as hbnoise, pnoise and the small-signal
 # noise at the dc operating point of that sweep:
@@ -128,6 +130,12 @@ nf_q = np.asarray(lo['nf_dsb_quiescent_dB'])
 s_hb = np.asarray(lo['s_out_pumped_V2_per_Hz'])
 shooting = nf.get('shooting_check')
 nf_pn = np.asarray(shooting['nf_vs_plo_nf_dsb_pnoise_dB']) if shooting else None
+# Value at F_IF over the mean in the band, from hbnoise at the LO of the IF
+# sweep. The noise at the dc operating point gives the same within 0.05 dB, so
+# one factor serves all LO levels.
+x_b = np.linspace((1 - BAND) * F_IF, (1 + BAND) * F_IF, 201)
+s_b = np.exp(np.interp(np.log(np.append(x_b, F_IF)), np.log(nf['f_Hz']), np.log(nf['s_out_pumped_V2_per_Hz'])))
+BAND_TO_CENTRE = float(s_b[-1] / np.mean(s_b[:-1]))
 s_src = np.zeros_like(p_grid)
 path = os.path.join(SIM_DIR, HBNOISE_LO)
 if os.path.isfile(path):
@@ -169,7 +177,7 @@ for lv in levels:
     det = x[0] * x[-1] ** 2 - x[-1] * x[0] ** 2
     a_lin = np.clip((S[0] * x[-1] ** 2 - S[-1] * x[0] ** 2) / det, 0, None)
     band = (f > (1 - BAND) * F_IF) & (f < (1 + BAND) * F_IF)
-    s_tn = max(float(np.mean(a_lin[band])) - s_src[j], 0.0)
+    s_tn = max(BAND_TO_CENTRE * float(np.mean(a_lin[band])) - s_src[j], 0.0)
     # Normalised band power per rung. A linear ladder gives one value, the
     # spread includes the Welch scatter of about 9 % in this band.
     norm = [float(np.mean(S[i][band])) / x[i] for i in range(len(runs))]

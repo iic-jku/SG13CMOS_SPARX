@@ -16,17 +16,15 @@
 # agreement is the validation of both the transient-noise setup and the
 # periodic noise analysis, since the two share no code path.
 #
-# b(f) is whatever is not linear. Rectified Gaussian noise would be there, it
-# is exactly second order in the noise amplitude and its size follows from the
-# junction curvature, 2.4e-11 V/rtHz at the output for this detector. What the
-# transient shows instead is orders of magnitude larger, grows faster than
-# second order between rungs, grows with noisefmax without converging, and is
-# absent on single devices with the same settings. The working conclusion is a
-# numerical artefact of SDE transient noise on this stiff, strongly nonlinear
-# circuit. The ladder therefore stays at small noisescale, where the top rung
-# is only mildly contaminated, and the script prints the apparent order of the
-# excess so a change in that behaviour is visible. Do not quote the total at
-# any rung as a noise level.
+# b(f) is whatever is not linear. At full noise amplitude it dominates, and it
+# comes from the model card of schottky_nbl1, not from the integrator: the
+# parasitic PNP has 1.4 MOhm of collector resistance (rc = 420 kOhm at an area
+# of 0.3) and no junction capacitance, so the thermal noise of that resistor,
+# 22 mV rms over the 20 GHz of noisefmax, reaches its base-collector junction
+# unfiltered. ngspice shows the same excess, and without the noise of that
+# resistor it is gone. The ladder therefore stays at small noisescale, and the
+# script prints the apparent order of the excess so a change is visible. Do not
+# quote the total at any rung as a noise level.
 #
 # The noise figure is then computed from the linear term with the same
 # conversion the NF testbench uses, so the noise estimates, transient,
@@ -224,6 +222,17 @@ def ref_at(fr, sr, f0):
     return float(np.interp(f0, fr, sr)) if sr is not None else float('nan')
 
 
+def band_to_centre(f0):
+    """Value of the reference at f0 over its mean in the band of band_mean.
+
+    The PSD falls so steeply that this mean lies 0.6 dB above the value at
+    2 GHz, so the band means of the transient are scaled back to f0."""
+    if ref_s is None:
+        return 1.0
+    ref = np.exp(np.interp(np.log(np.maximum(f, f[1])), np.log(ref_f), np.log(ref_s)))
+    return ref_at(ref_f, ref_s, f0) / band_mean(ref, f0)
+
+
 print(f'LO                    : {"on, " + f"{ampl_lo*1e3:.0f} mV" if pumped else "off"}, '
       f'reference is {ref_label}')
 print(f'Records               : {runs[0]["npts"]} points, fs = {runs[0]["fs"]:.3e} Hz, '
@@ -235,10 +244,11 @@ print(f'{"f [Hz]":>8} {"linear ASD":>11} {ref_label:>15} {"ratio":>6} {"noise, L
 print(f'{"":>8} {"[V/rtHz]":>11} {"[V/rtHz]":>15} {"":>6} {"[V/rtHz]":>13} {"":>6} {"[V/rtHz]":>11} {"[x]":>7}')
 rows = []
 for f0 in REPORT_F:
-    lin = np.sqrt(band_mean(a_lin, f0))
+    k = band_to_centre(f0)
+    lin = np.sqrt(k * band_mean(a_lin, f0))
     r_asd = np.sqrt(ref_at(ref_f, ref_s, f0))
     q_asd = np.sqrt(ref_at(ref_f_q, ref_s_q, f0))
-    tot = np.sqrt(band_mean(S[-1], f0)) / runs[-1]['ns']
+    tot = np.sqrt(k * band_mean(S[-1], f0)) / runs[-1]['ns']
     rows.append({'f_Hz': f0, 'asd_linear_V': lin, 'asd_ref_V': r_asd, 'asd_quiescent_V': q_asd,
                  'asd_top_rung_normalised_V': tot})
     print(f'{f0:8.1e} {lin:11.3e} {r_asd:15.3e} {lin/r_asd:6.3f} {q_asd:13.3e} {lin/q_asd:6.3f} '
@@ -247,8 +257,8 @@ print()
 print('"ratio" is the linear term of the transient-noise split against the small-signal')
 print('reference and should be near 1. "excess" is what the top rung, normalised by its')
 print('noisescale, reports on top of it.')
-print('It is not physical rectified noise, see the header, and it depends on the noise')
-print('settings. Do not quote it.')
+print('It comes from the PNP of the diode model, see the header, and it depends on the')
+print('noise settings. Do not quote it.')
 
 print()
 print('Normalised ASD per rung, sqrt(S)/noisescale at 1 GHz. A purely linear circuit')
@@ -259,7 +269,7 @@ for r in runs:
 if len(runs) > 2:
     print()
     print('Order of the excess between the middle and top rungs, from S - a*x at each.')
-    print('Rectified Gaussian noise is exactly 2. Anything well above 2 is not rectification.')
+    print('Rectified Gaussian noise is exactly 2.')
     for r in runs[1:-1]:
         x_mid, x_top = r['ns'] ** 2, x[-1]
         line = []
