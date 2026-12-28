@@ -1,4 +1,4 @@
-// sch_path: /foss/designs/designs/SG13G2_SPARX160/testbenches/xschem/sparx_top_le_tb_nf_vacask.sch
+// sch_path: /foss/designs/SG13CMOS_SPARX/testbenches/xschem/sparx_top_le_tb_nf_vacask.sch
 //subckt sparx_top_le_tb_nf_vacask ( )
 vlo ( lo_src GND ) vsource type="sine" sinedc=0 ampl=0 freq=freq_lo 
 Rlo ( vlo lo_src ) resistor r=50 $mfactor=1 
@@ -148,8 +148,8 @@ include "../../../netlist/spectre/sparx_core_le.inc"
 //ends
 
 // expanding   symbol:  sparx_top_le.sym # of pins=20
-// sym_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_top_le.sym
-// sch_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_top_le.sch
+// sym_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_top_le.sym
+// sch_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_top_le.sch
 subckt sparx_top_le ( vout2 vout1 vdd1 vss vref1 vref2 vrf vlo vout4 vref4 vref3 vdd2 vout3 )
 //.ipin vrf
 //.opin vout1
@@ -181,8 +181,8 @@ ends
 
 
 // expanding   symbol:  sparx_powdet_sbd.sym # of pins=5
-// sym_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_powdet_sbd.sym
-// sch_path: /foss/designs/designs/SG13G2_SPARX160/schematic/xschem/sparx_powdet_sbd.sch
+// sym_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_powdet_sbd.sym
+// sch_path: /foss/designs/SG13CMOS_SPARX/schematic/xschem/sparx_powdet_sbd.sch
 subckt sparx_powdet_sbd ( vout vref vdd rfin vss )
 //.ipin rfin
 //.opin vout
