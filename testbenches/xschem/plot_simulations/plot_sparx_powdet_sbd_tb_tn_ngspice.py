@@ -49,7 +49,7 @@ BAND = 0.2               # relative half width of the band around a reported IF
 REPORT_F = (5e8, 1e9, 2e9, 3e9)
 CHECK_F = (1e9, 5e9)
 # The mean of four seeds scatters by about 0.15 dB. At the default gmin of
-# 1e-12 hbnoise reads 1 dB low and the check fails.
+# 1e-12 hbnoise reads 1 dB low and ngspice 0.24 dB high, and the check fails.
 TOL_DB = 0.5
 
 
@@ -80,9 +80,15 @@ def welch(t, v):
 netlist_file = os.path.join(SIM_DIR, TB + '.spice')
 with open(netlist_file, encoding='utf-8') as fh:
     netlist = fh.read()
-trans = dict(re.findall(r'^\s*tran\b[^\n]*?noiseseed=(\S+)\s+noisescale=([\d.eE+\-]+)', netlist, re.M))
+trans = re.findall(r'^\s*tran\b[^\n]*?noiseseed=(\S+)\s+noisescale=([\d.eE+\-]+)', netlist, re.M)
 seeds = re.search(r'^\s*foreach\s+seed\s+([^\n]+)', netlist, re.M).group(1).split()
-NS, NS_LIN = float(trans['$seed']), float(trans[seeds[0]])
+NS = next(float(ns) for seed, ns in trans if seed == '$seed')
+SEED_LIN, NS_LIN = next((seed, float(ns)) for seed, ns in trans if seed != '$seed')
+if SEED_LIN not in seeds:
+    sys.exit(f'The run at noisescale {NS_LIN:g} uses seed {SEED_LIN}, it needs a seed of the foreach loop.')
+if not os.path.isfile(NF_FILE):
+    sys.exit(f'{NF_FILE} is missing. Run the NF testbench first: make sim-xschem TB=sparx_powdet_sbd_tb_nf_vacask'
+             + (f' VARIANT={VARIANT}' if VARIANT else ''))
 
 
 def load(name):
@@ -130,7 +136,6 @@ for f0 in REPORT_F:
     m = (f > (1 - BAND) * f0) & (f < (1 + BAND) * f0)
     ratio = runs[:, m].mean(axis=1) / s_hb[m].mean()
     rows.append({'f_Hz': f0, 'nf_dsb_ngspice_dB': float(nf_from_ratio(ratio.mean(), f0)),
-                 'std_err_dB': std_err(ratio),
                  'nf_dsb_seeds_dB': [float(nf_from_ratio(r, f0)) for r in ratio],
                  'nf_dsb_hbnoise_dB': float(np.interp(f0, f_nf, nf_hb)),
                  'nf_dsb_pnoise_dB': float(np.interp(f0, f_nf, nf_pn)) if shooting else None,
@@ -139,12 +144,13 @@ for f0 in REPORT_F:
 m = (f >= CHECK_F[0]) & (f <= CHECK_F[1])
 ratio = (runs[:, m] / s_hb[m]).mean(axis=1)
 offset, offset_err = float(db(ratio.mean())), std_err(ratio)
-linearity = float(db(np.mean(s_lin[m] / runs[0][m])))
+linearity = float(db(np.mean(s_lin[m] / runs[seeds.index(SEED_LIN)][m])))
 
 print(f'Variant    : {VARIANT or "as fabricated"}, {len(seeds)} seeds at noisescale {NS:g}')
-print(f'\n{"f [GHz]":>8} {"ngspice TN":>17} {"hbnoise":>8} {"pnoise":>7} {"dc op.":>7} {"VACASK TN":>10}   NF_DSB in dB')
+print(f'\n{"f [GHz]":>8} {"ngspice TN":>10} {"single seeds":>16} {"hbnoise":>8} {"pnoise":>7} {"dc op.":>7} {"VACASK TN":>10}   NF_DSB in dB')
 for r in rows:
-    print(f'{r["f_Hz"]/1e9:8.1f} {r["nf_dsb_ngspice_dB"]:8.2f} +- {r["std_err_dB"]:5.2f} {r["nf_dsb_hbnoise_dB"]:8.2f} '
+    print(f'{r["f_Hz"]/1e9:8.1f} {r["nf_dsb_ngspice_dB"]:10.2f} {min(r["nf_dsb_seeds_dB"]):7.2f} to {max(r["nf_dsb_seeds_dB"]):5.2f} '
+          f'{r["nf_dsb_hbnoise_dB"]:8.2f} '
           + ' '.join(f'{r[k]:{w}.2f}' if r[k] is not None else ' ' * (w - 1) + '-' for k, w in
                      (('nf_dsb_pnoise_dB', 7), ('nf_dsb_quiescent_dB', 7), ('nf_dsb_vacask_transient_dB', 10))))
 print(f'\nOutput noise, ngspice transient over hbnoise, mean from {CHECK_F[0]/1e9:g} to {CHECK_F[1]/1e9:g} GHz: '
@@ -160,7 +166,6 @@ c = (f >= 2 * f[1]) & (f <= f_nf[-1])
 f_r = np.array(REPORT_F)
 hb_r = np.array([r['nf_dsb_hbnoise_dB'] for r in rows])
 ng_r = np.array([r['nf_dsb_ngspice_dB'] for r in rows])
-err = [r['std_err_dB'] for r in rows]
 f_va = np.array(sorted(vacask_tn))
 va = np.array([vacask_tn[x] for x in f_va])
 ax.semilogx(f_nf, nf_hb, 'k', lw=2, label='hbnoise (VACASK), LO on')
@@ -169,7 +174,7 @@ if shooting:
 ax.semilogx(f_nf, nf_q, 'k--', lw=1.5, label='small-signal noise at the dc operating point (VACASK), LO off')
 ax.semilogx(f[c], nf_from_ratio(s_tn[c] / s_hb[c], f[c]), color='tab:orange', lw=1, alpha=0.7,
             label=f'transient noise (ngspice), mean of {len(seeds)} seeds, LO on')
-ax.errorbar(f_r, ng_r, yerr=err, fmt='s', color='tab:orange', capsize=4, label='transient noise (ngspice), band mean')
+ax.semilogx(f_r, ng_r, 's', color='tab:orange', label='transient noise (ngspice), band mean')
 if vacask_tn:
     ax.semilogx(f_va, va, 'o', color='tab:blue', label='transient noise (VACASK), band mean, one seed')
 in_x = f_nf >= f[c][0]
@@ -179,7 +184,7 @@ ax.set_ylabel('NF$_{DSB}$ (dB)')
 ax.legend(fontsize=8)
 ax.grid(True, which='both')
 ax_d.axhline(0, color='k', lw=2)
-ax_d.errorbar(f_r, ng_r - hb_r, yerr=err, fmt='s', color='tab:orange', capsize=4, label='ngspice, mean and standard error')
+ax_d.semilogx(f_r, ng_r - hb_r, 's', color='tab:orange', label=f'ngspice, mean of {len(seeds)} seeds')
 for k in range(len(seeds)):
     ax_d.semilogx(f_r, [r['nf_dsb_seeds_dB'][k] for r in rows] - hb_r, '.', color='tab:orange', alpha=0.5,
                   label='ngspice, single seeds' if k == 0 else None)

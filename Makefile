@@ -604,8 +604,6 @@ sim-all: ## Run 23 of the 26 Xschem testbenches, all but the transients of the p
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_nf_vacask
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_tn_vacask
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_tn_lo_vacask
-# 	Needs ngspice 48. It follows the NF and TN benches it is compared with.
-	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_tn_ngspice
 # 	The ngspice input match follows the PSS testbench whose input impedance it is checked against.
 	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_acsp_ngspice
 	$(MAKE) sim-powdet-variants
@@ -618,6 +616,8 @@ sim-all: ## Run 23 of the 26 Xschem testbenches, all but the transients of the p
 	$(MAKE) sim-xschem TB=sparx_top_le_tb_nf_vacask
 	$(MAKE) sim-xschem TB=sparx_top_le_tb_nf_vacask VARIANT=m1_pex
 	$(MAKE) sim-xschem TB=sparx_top_le_tb_tn_vacask
+# 	Needs ngspice 48, so it comes last: an older version stops here, after all other testbenches.
+	$(MAKE) sim-xschem TB=sparx_powdet_sbd_tb_tn_ngspice
 .PHONY: sim-all
 # ================================================================================================
 
