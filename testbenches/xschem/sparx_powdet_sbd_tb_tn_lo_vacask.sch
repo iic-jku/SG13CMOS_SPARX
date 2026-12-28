@@ -75,6 +75,7 @@ control
   save v(\\"out\\")
   options strictsave=1
   options tran_noiselte=1e6
+  options gmin=1e-15 tran_itl=50 reltol=1e-4 vntol=1e-9 abstol=1e-15
 
   analysis sparx_powdet_sbd_tb_tn_lo_vacask op
 
