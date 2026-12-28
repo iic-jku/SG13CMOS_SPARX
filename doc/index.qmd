@@ -94,12 +94,12 @@ All numbers are simulated, at the typical corner and 27 °C, with VACASK. Silico
 | Detector responsivity, fabricated ($m = 1$) | 41 V/W, flat from -71 dBm to -8 dBm | @sec-pd-transfer |
 | Detector 1 dB compression, fabricated | -2.7 dBm | @sec-pd-transfer |
 | Detector coupling efficiency, fabricated | 0.25 % | @sec-pd-transfer |
-| Detector NEP at 1 GHz video frequency, fabricated | 226 pW/$\sqrt{\text{Hz}}$ | @sec-pd-noise |
-| Detector double-sideband NF at 2 GHz IF, minimum over LO power | 42.3 dB fabricated, 42.7 dB post-layout, 26.8 dB with 16 cells | @sec-pd-noise |
+| Detector NEP at 1 GHz video frequency, fabricated | 227 pW/$\sqrt{\text{Hz}}$ | @sec-pd-noise |
+| Detector double-sideband NF at 2 GHz IF, minimum over LO power | 43.3 dB fabricated, 43.7 dB post-layout, 27.1 dB with 16 cells | @sec-pd-noise |
 | LO path loss into the post-layout detectors | 17.3 dB to 18.6 dB | @sec-rx |
 | RF path loss into the post-layout detectors | 5.4 dB to 9.3 dB | @sec-rx |
 | I/Q amplitude imbalance and phase difference, post-layout receiver | 2.0 dB and 85.4° | @sec-rx |
-| Receiver NF at 2 GHz IF, post-layout, I and Q outputs | 48.5 dB and 46.5 dB | @sec-rx-nf |
+| Receiver NF at 2 GHz IF, post-layout, I and Q outputs | 49.5 dB and 47.5 dB | @sec-rx-nf |
 
 : Simulated performance of the 160 GHz receiver. {#tbl-glance tbl-colwidths="[45,35,20]"}
 
@@ -175,7 +175,7 @@ make regression                                 # tool and flow smoke test
 make all                                        # the complete flow
 ```
 
-`make all` runs the Palace EM solves of the three blocks (@sec-em-cost) and 22 of the 25 testbenches, all except the three passive-model transients, several hours in total. The seven-port EM solve of the full core takes about 20 times the core-hours of the three blocks and runs only with `make sparx-core` or `make all WITH_CORE=1`. `make help` lists every target, and the repository [README](https://github.com/iic-jku/SG13CMOS_SPARX#makefile-targets) documents each of them with its parameters.
+`make all` runs the Palace EM solves of the three blocks (@sec-em-cost) and 23 of the 26 testbenches, all except the three passive-model transients, several hours in total. The seven-port EM solve of the full core takes about 20 times the core-hours of the three blocks and runs only with `make sparx-core` or `make all WITH_CORE=1`. `make help` lists every target, and the repository [README](https://github.com/iic-jku/SG13CMOS_SPARX#makefile-targets) documents each of them with its parameters.
 
 ::: {.callout-warning}
 Most build outputs are committed: layouts, netlists, Palace results, Touchstone files, DRC and LVS reports, renders and simulation data. The targets overwrite them, and `make clean` deletes them, `layout/` included. Check `git status` after a run and `git restore` what you did not mean to change. `make release` defaults to `VERSION=2.0.0` and overwrites the committed release, so always pass a new `VERSION`.
@@ -189,7 +189,7 @@ Most build outputs are committed: layouts, netlists, Palace results, Touchstone 
 | `scripts/` | `six_port_gen.py` (the layout generator), `powdet_variant.py` (detector variants), `prune_pex_symbol.py`, `check_pex_ports.py`, `img2lay.py`, logo `assets/` |
 | `layout/` | generated GDS: `sparx<FREQ>_top.gds` for 60 GHz to 300 GHz, and the detector `sparx_powdet_sbd.gds` |
 | `schematic/xschem/` | detector, six-port and top-level schematics, and the symbols of the LE models |
-| `testbenches/xschem/` | 25 ngspice and VACASK testbenches, the `plot_simulations/` scripts with their `data/` and `figures/` |
+| `testbenches/xschem/` | 26 ngspice and VACASK testbenches, the `plot_simulations/` scripts with their `data/` and `figures/` |
 | `netlist/` | `schematic/`, `layout/` and `pex/` netlists of the detector, `spice/` and `spectre/` LE models from snp2le |
 | `verification/drc/`, `verification/lvs/`, `verification/reports/` | DRC and LVS run folders, the build manifest |
 | `verification/em/` | `layout/` (EM structures), `metal_model/` (surface versus volume metal, @sec-em-metal), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/`, `stackups/` |
@@ -433,7 +433,7 @@ $$
 \mathrm{NEP}(f) = \frac{\sqrt{S_v(f)}}{\beta\,\lvert H(f) \rvert},
 $$ {#eq-nep}
 
-with $S_v(f)$ the output noise density and $\lvert H(f) \rvert$ the normalized video response from HBAC [@Han_2011]. For the fabricated detector it falls from 8.7 nW/$\sqrt{\text{Hz}}$ at 1 MHz to 226 pW/$\sqrt{\text{Hz}}$ at 1 GHz, and 97 % of the output noise power is flicker noise of the parasitic vertical PNP inside the PDK model of the Schottky diode, so nothing that was sized in this design sets the noise floor. Detecting at dc, as a conventional six-port does, pays for that flicker noise: an LO offset to a 1 GHz IF improves the NEP 38-fold. The 16-cell design reaches 13.5 pW/$\sqrt{\text{Hz}}$ at 1 GHz.
+with $S_v(f)$ the output noise density and $\lvert H(f) \rvert$ the normalized video response from HBAC [@Han_2011]. For the fabricated detector it falls from 8.7 nW/$\sqrt{\text{Hz}}$ at 1 MHz to 227 pW/$\sqrt{\text{Hz}}$ at 1 GHz, and 97 % of the output noise power is flicker noise of the parasitic vertical PNP inside the PDK model of the Schottky diode, so nothing that was sized in this design sets the noise floor. Detecting at dc, as a conventional six-port does, pays for that flicker noise: an LO offset to a 1 GHz IF improves the NEP 38-fold. The 16-cell design reaches 14.0 pW/$\sqrt{\text{Hz}}$ at 1 GHz.
 
 In the LO-offset mode the detector is a mixer, and its double-sideband noise figure follows from the conversion gain $g = \lvert V_\mathrm{IF} \rvert^2 / (2 P_\mathrm{RF})$ of the upper and lower sideband from HBAC and the output noise density under LO drive from HBNOISE,
 
@@ -447,20 +447,24 @@ with $k$ the Boltzmann constant and $T_0 = 290$ K. The double-sideband definitio
 
 | Quantity | $m = 1$, fabricated | $m = 1$, post-layout | $m = 16$ |
 | :--- | ---: | ---: | ---: |
-| NEP at 1 MHz | 8.7 nW/$\sqrt{\text{Hz}}$ | 9.5 nW/$\sqrt{\text{Hz}}$ | 0.72 nW/$\sqrt{\text{Hz}}$ |
-| NEP at 1 GHz | 226 pW/$\sqrt{\text{Hz}}$ | 247 pW/$\sqrt{\text{Hz}}$ | 13.5 pW/$\sqrt{\text{Hz}}$ |
-| Minimum $\mathrm{NF}_\mathrm{DSB}$ at 2 GHz IF, HBNOISE | 42.3 dB at -6.3 dBm | 42.7 dB at -6.3 dBm | 26.8 dB at -3.0 dBm |
-| Minimum detectable power, 1 MHz to 5 GHz | -16.6 dBm | -16.2 dBm | -27.3 dBm |
+| NEP at 1 MHz | 8.7 nW/$\sqrt{\text{Hz}}$ | 9.5 nW/$\sqrt{\text{Hz}}$ | 0.77 nW/$\sqrt{\text{Hz}}$ |
+| NEP at 1 GHz | 227 pW/$\sqrt{\text{Hz}}$ | 248 pW/$\sqrt{\text{Hz}}$ | 14.0 pW/$\sqrt{\text{Hz}}$ |
+| Minimum $\mathrm{NF}_\mathrm{DSB}$ at 2 GHz IF, HBNOISE | 43.3 dB at -6.3 dBm | 43.7 dB at -6.3 dBm | 27.1 dB at -3.0 dBm |
+| Minimum detectable power, 1 MHz to 5 GHz | -16.6 dBm | -16.2 dBm | -27.0 dBm |
 
 : Noise results of the three detector versions. {#tbl-pd-noise}
 
-@fig-pd-nf-lo compares the four noise estimates. PAC and PNOISE reproduce HBAC and HBNOISE within 0.2 dB, and the transient noise, which needs no linearization, lies 0.6 dB to 1.1 dB above them. The conventional small-signal noise at the dc operating point is 2.3 dB optimistic at the minimum and 8.4 dB at +6.9 dBm, where it predicts a falling noise figure that every large-signal analysis shows rising. A mixer noise figure therefore needs a large-signal noise analysis.
+@fig-pd-nf-lo compares the four noise estimates. PAC and PNOISE reproduce HBAC and HBNOISE within 0.13 dB, and the transient noise, which needs no linearization, lies 0.0 dB to 0.5 dB above HBNOISE with one noise seed and agrees with it within 0.1 dB between 1 GHz and 5 GHz in the mean of eight. The conventional small-signal noise at the dc operating point is 3.3 dB optimistic at the minimum and 9.0 dB at +6.9 dBm, where it predicts a falling noise figure that every large-signal analysis shows rising. A mixer noise figure therefore needs a large-signal noise analysis.
+
+A fifth estimate comes from another simulator. From version 48 on ngspice simulates device noise in the transient, and the mean of four runs with different noise seeds lies 0.1 ± 0.1 dB above HBNOISE between 1 GHz and 5 GHz (@fig-pd-tn-ngspice). This check found a pitfall: at the default `gmin` of $10^{-12}$ S, VACASK underestimates the pumped flicker noise of the PNP. The LO drives its base current below the `gmin` current in every period, the sum changes its sign, and the model then subtracts noise. The noise benches therefore run at `gmin=1e-15`. The noise figures in the NorCAS 2026 paper [@Dorrer_2026], simulated at the default, are 0.3 dB to 1.0 dB lower than the ones here.
+
+![Double-sideband noise figure of the fabricated detector over the IF from ngspice transient noise, against HBNOISE, PNOISE, the VACASK transient noise and the small-signal noise at the dc operating point (`sparx_powdet_sbd_tb_tn_ngspice`).](fig/sim/sparx_powdet_sbd_tn_ngspice.png){#fig-pd-tn-ngspice width=80%}
 
 ![Noise figure, NEP and conversion of the fabricated detector over the IF, with the PAC and PNOISE cross-check as open circles (`sparx_powdet_sbd_tb_nf_vacask`).](fig/sim/sparx_powdet_sbd_nf.png){#fig-pd-nf .column-page width=100%}
 
-The dominant noise source is a model extrapolation: the PNP flicker model is evaluated at about 20 pA of base current, far below any plausible characterization current, so the scripts also report every figure with those contributors removed. Measurements will show which of the two applies. The VACASK builds since 2026-09-07 also scale the base-collector saturation current of that PNP with its area once instead of twice, which raises the noise power of every PNP-dominated quantity 1.95-fold compared with ngspice and the VACASK of the `2026.08` image.
+The dominant noise source is a model extrapolation: the PNP flicker model is evaluated at about 20 pA of base current, far below any plausible characterization current, so the scripts also report every figure with those contributors removed. Measurements will show which of the two applies. The VACASK builds since 2026-09-07 also scale the base-collector saturation current of that PNP with its area once instead of twice, which raises the noise power of every PNP-dominated quantity 1.95-fold compared with ngspice up to version 47 and the VACASK of the `2026.08` image. ngspice 48 scales it once as well.
 
-Every number of this section is traced to its testbench, data file and field, with all equations derived, in [`testbenches/xschem/SBD-PD-RESULTS.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/SBD-PD-RESULTS.md). The [testbench README](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/README.md#3-sbd-power-detector) describes the benches, their settings and their limits.
+[`testbenches/xschem/SBD-PD-RESULTS.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/SBD-PD-RESULTS.md) derives all equations and traces the numbers of the paper to their testbench, data file and field. Its Section 1 lists what the smaller `gmin` changed since. The [testbench README](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/README.md#3-sbd-power-detector) describes the benches, their settings and their limits.
 
 # Physical Verification {#sec-verification}
 
@@ -672,7 +676,7 @@ The six-port core exists in two models. The **composed** core, schematic `sparx_
 - The order-24 full-core fit reproduces the EM Touchstone at 160 GHz within 0.45 dB and 9.9° across all 49 S-parameters. Both extremes fall on one output-to-output coupling at -35 dB. Every other parameter is within 0.36 dB and 5°, and every one above -20 dB within 2.7°.
 - The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.1°, but overestimates the RF-path amplitude imbalance by up to 2.5 dB, because it contains neither the coupling between adjacent couplers nor the interconnects. It converges better and runs faster, which makes it the design-iteration model, while the full-core fit is the sign-off model.
 - ngspice and VACASK agree within 0.001 dB on both models. That validates the two netlist dialects and nothing more, since both describe the same fit.
-- The core's thermal noise adds 0.0001 dB to the receiver noise figure, because 6 dB to 10 dB of passive loss sits in front of detectors with a 42 dB noise figure.
+- The core's thermal noise adds 0.0001 dB to the receiver noise figure, because 6 dB to 10 dB of passive loss sits in front of detectors with a 43 dB noise figure.
 
 The passive benches sweep the band of `testbenches/xschem/sim_range.inc` and `sim_range.spice`, 80 GHz to 240 GHz, the band of the EM data. Outside it a vector fit extrapolates without data, so keep the benches inside the fitted band. Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, at linear errors below 0.003. Compare in the passband or on a linear scale. The BPF fit itself follows its EM within 0.07 dB down to -79 dB.
 
@@ -680,7 +684,7 @@ The passive benches sweep the band of `testbenches/xschem/sim_range.inc` and `si
 
 ## Simulators and Analyses
 
-Every passive model is simulated in both ngspice and VACASK, and the top-level transients run in both as independent integrators. The active characterization needs VACASK, since ngspice has no large-signal periodic analysis.
+Every passive model is simulated in both ngspice and VACASK, and the top-level transients run in both as independent integrators. The active characterization needs VACASK, since ngspice has no large-signal periodic analysis. From version 48 on ngspice simulates device noise in the transient, which gives the detector noise figure a check in a second simulator.
 
 | Analysis | What it computes | Used for |
 | :--- | :--- | :--- |
@@ -716,12 +720,12 @@ make sim-view-xschem SCRIPT=plot_n_port_tb_acsp_ngspice
 | :--- | :--- | :---: |
 | Passive models, S-parameters | BPF, WPD, BLC, full-core fit and composed core, each in ngspice and VACASK | 10 |
 | Passive models, transient | stability and causality of the fits | 3 |
-| SBD power detector | two-tone HB, transfer curve, noise figure, transient noise, ngspice cross-check, input match | 7 |
+| SBD power detector | two-tone HB, transfer curve, noise figure, transient noise, ngspice cross-check, input match | 8 |
 | Receiver and top level | receiver characterization, receiver noise figure and transient noise, top-level transients | 5 |
 
-: The 25 testbenches. {#tbl-benches tbl-colwidths="[30,55,15]"}
+: The 26 testbenches. {#tbl-benches tbl-colwidths="[30,55,15]"}
 
-The [testbench README](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/README.md) documents every bench: its analyses and settings, its findings and its limits. Some benches read the results of others, and `sim-all` runs them in the required order. The detector PSS bench runs before the detector NF bench, which reads the fitted responsivity. The receiver NF bench runs after the detector NF bench and the receiver bench. The transient-noise benches run after the NF benches whose results they check. The fits in `netlist/` must exist before any bench that includes them.
+The [testbench README](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/README.md) documents every bench: its analyses and settings, its findings and its limits. Some benches read the results of others, and `sim-all` runs them in the required order. The detector PSS bench runs before the detector NF bench, which reads the fitted responsivity. The receiver NF bench runs after the detector NF bench and the receiver bench. The transient-noise benches run after the NF benches whose results they check, and the ngspice one last. It needs ngspice 48 or later. The fits in `netlist/` must exist before any bench that includes them.
 
 ## Traps Worth Knowing
 
@@ -753,17 +757,17 @@ The noise-figure bench `sparx_top_le_tb_nf_vacask` evaluates the double-sideband
 
 | Output, 2 GHz IF, +12 dBm LO at the pad | HBNOISE, fabricated | HBNOISE, post-layout |
 | :--- | ---: | ---: |
-| $V_\mathrm{I-}$, $V_\mathrm{I+}$, $V_\mathrm{Q-}$, $V_\mathrm{Q+}$ | 48.3 dB to 52.6 dB | 47.8 dB to 51.6 dB |
-| I | 48.5 dB | 48.5 dB |
-| Q | 46.3 dB | 46.5 dB |
+| $V_\mathrm{I-}$, $V_\mathrm{I+}$, $V_\mathrm{Q-}$, $V_\mathrm{Q+}$ | 49.3 dB to 53.6 dB | 48.8 dB to 52.7 dB |
+| I | 49.5 dB | 49.5 dB |
+| Q | 47.3 dB | 47.5 dB |
 
 : Double-sideband noise figure of the receiver, referred to the RF pad. {#tbl-rx-nf}
 
 - I and Q are 1.3 dB to 2.7 dB better than their single detectors, since the signals of a pair add coherently in the difference while their noise adds in power.
 - The LO source noise largely cancels in I and Q, because it reaches both detectors of a pair through the same LO path.
-- Each detector output equals the noise figure of the detector bench at the LO drive that detector sees, plus its RF path loss, within 0.3 dB, once both refer to the power delivered into the detector.
-- The minimum against LO drive lies at +10 dBm to +12 dBm at the pad. Below it the noise figure falls by 1 dB per dB of LO, the square-law regime: at +2 dBm and +4 dBm on the pad, the range of a probe-fed LO, the I output reads 55.1 dB and 53.2 dB post-layout.
-- PNOISE reproduces HBNOISE within 0.1 dB, and the small-signal noise at the dc operating point is 2.1 dB to 3.3 dB optimistic, as on the single detector.
+- Each detector output equals the noise figure of the detector bench at the LO drive that detector sees, plus its RF path loss, within 0.2 dB, once both refer to the power delivered into the detector.
+- The minimum against LO drive lies at +12 dBm at the pad. Below it the noise figure falls by 1 dB per dB of LO, the square-law regime: at +2 dBm and +4 dBm on the pad, the range of a probe-fed LO, the I output reads 55.1 dB and 53.3 dB post-layout.
+- PNOISE reproduces HBNOISE within 0.03 dB, and the small-signal noise at the dc operating point is 3.1 dB to 4.2 dB optimistic, as on the single detector.
 
 # Regression and Continuous Integration {#sec-ci}
 
@@ -804,7 +808,7 @@ The measurement plan probes the LO and RF pads with a wafer prober and bonds the
 - **BPF.** The closed-form models reach their limits on the meanders and coupled lines of the hairpin filter: the 160 GHz filter loses 10 dB and matches only to -6.2 dB, in the LO path. It is the block with the most to gain from optimization.
 - **No mesh-convergence study.** The committed Palace runs use element order 2 on a single mesh without adaptive refinement. The metal-model check of @sec-em-metal refined the TopMetal2 edges once, from 2 $\mu$m to 0.5 $\mu$m, which lowered the loss by 2 % to 6 %.
 - **Metal model.** The EM runs use gds2palace's surface metal model. Against volume physics the 50 $\Omega$ lines read 6 % to 14 % too lossy and the BPF about 0.5 dB, while the WPD agrees within 1 %, see @sec-em-metal.
-- **Fit extrapolation.** The fits see the EM band from 80 GHz to 240 GHz only. They are strictly passive at every frequency, but outside the band they follow no data. The receiver benches also evaluate the core at the IF and at the LO harmonics, where the passive fit extrapolates. The detector noise figure plus the RF path loss, a composition in which the detector sees 50 $\Omega$ at every frequency, agrees with the simulated receiver within 0.3 dB, which bounds the effect at the operating point.
+- **Fit extrapolation.** The fits see the EM band from 80 GHz to 240 GHz only. They are strictly passive at every frequency, but outside the band they follow no data. The receiver benches also evaluate the core at the IF and at the LO harmonics, where the passive fit extrapolates. The detector noise figure plus the RF path loss, a composition in which the detector sees 50 $\Omega$ at every frequency, agrees with the simulated receiver within 0.2 dB, which bounds the effect at the operating point.
 - **Detector noise model.** 97 % of the detector noise comes from the flicker model of a parasitic PNP evaluated far below any characterized current, and its value depends on the BJT area scaling of the simulator build. Measurements will show how far it applies.
 - **Detector guard rings.** The substrate guard rings of the two Schottky diodes are not tied to ground by metal. The `vss` network of the full-RC extraction therefore comes out differently in every run (`extresist` reports an orphaned node), and the VACASK benches idealize that net.
 
