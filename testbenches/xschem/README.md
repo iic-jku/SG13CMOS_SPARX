@@ -486,7 +486,7 @@ From version 48 on ngspice simulates the noise of the devices in a transient (`n
 
 - ngspice-47 stops with `unknown parameter on .tran`, and `make` with it.
 - ngspice reads the spectral density of each source once per step of its noise grid, whose rate is `2*noiseosr*noisefmax`. A rate at the LO frequency reads 2.4 dB low and one at twice the LO 3.0 dB low. `noiseosr=32` puts it at 1280 GHz, eight times the LO.
-- At `d27bf31`, the commit used here, ngspice counts the capacitor current of a junction as shot noise in a transient ([ngspice bug 939](https://sourceforge.net/p/ngspice/bugs/939/)). With the fix, `73dc4c5` in `pre-master-48`, the mean of +0.10 dB over `hbnoise` becomes +0.07 dB. The SPICE diode and BJT of VACASK count it as well, which adds 0.04 dB to `hbnoise` and `pnoise` at 2 GHz.
+- At `d27bf31`, the commit used here, ngspice counts the capacitor current of a junction as shot noise in a transient ([ngspice bug 939](https://sourceforge.net/p/ngspice/bugs/939/)). With the fix, `73dc4c5` in `pre-master-48`, the mean of +0.10 dB over `hbnoise` becomes +0.07 dB. The SPICE diode and BJT of VACASK count it as well ([VACASK issue 242](https://codeberg.org/arpadbuermen/VACASK/issues/242)), which adds 0.04 dB to `hbnoise` and `pnoise` at 2 GHz.
 - `noisefmax` leaves out the white noise around the LO harmonics that `hbnoise` folds to the IF. The white noise of the signal diode is 3 percent of the output noise at 2 GHz, which bounds the effect.
 - About 5 minutes for the fabricated design and for 16 cells, 26 minutes post-layout.
 
