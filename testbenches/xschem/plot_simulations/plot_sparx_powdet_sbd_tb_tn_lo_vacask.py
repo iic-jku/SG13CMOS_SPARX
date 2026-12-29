@@ -131,7 +131,10 @@ nf_q = np.asarray(lo['nf_dsb_quiescent_dB'])
 s_hb = np.asarray(lo['s_out_pumped_V2_per_Hz'])
 shooting = nf.get('shooting_check')
 nf_pn = np.asarray(shooting['nf_vs_plo_nf_dsb_pnoise_dB']) if shooting else None
-f_band = np.asarray(lo['f_band_Hz'])
+f_band = np.asarray(lo.get('f_band_Hz', []))
+if f_band.size < 2 or f_band[0] > (1 - BAND) * F_IF * 1.001 or f_band[-1] < (1 + BAND) * F_IF * 0.999:
+    raise RuntimeError(f'{NF_FILE} does not cover the band around {F_IF/1e9:g} GHz at each LO level. '
+                       'Rerun the NF testbench: make sim-xschem TB=sparx_powdet_sbd_tb_nf_vacask.')
 s_band = np.asarray(lo['s_out_pumped_band_V2_per_Hz'])      # one row per LO level
 
 
@@ -149,7 +152,8 @@ if os.path.isfile(path):
         a = float(np.abs(sd[next(iter(sd))]))
         j = int(np.argmin(np.abs(p_grid / (a * a / (8 * RS)) - 1)))
         if SOURCE_VEC in h.names:
-            s_src[j] = float(np.real(h[gi, SOURCE_VEC])[0])
+            i = int(np.argmin(np.abs(np.real(h[gi, 'frequency']) - F_IF)))
+            s_src[j] = float(np.real(h[gi, SOURCE_VEC])[i])
 else:
     print(f'Note: {HBNOISE_LO} is missing, the source-resistor share is not subtracted. '
           'It is below 1e-4 of the output noise here.')

@@ -318,6 +318,8 @@ def lo_noise_point(h, gi):
     """(S_int, S_pnp, gain) at F_IF_LO and (f, S_int) over the band, for one LO amplitude."""
     f = np.real(h[gi, 'frequency'])
     i = nearest(f, F_IF_LO)
+    if abs(f[i] / F_IF_LO - 1.0) > 1e-6:
+        raise RuntimeError(f'{HBNOISE_LO} has no point at {F_IF_LO/1e9:g} GHz')
     s = np.real(h[gi, 'onoise']) - (np.real(h[gi, src_vec]) if src_vec in h.names else 0.0)
     return (float(s[i]), float(sum(np.real(h[gi, n])[i] for n in h.names if PNP_PATTERN.match(n))),
             float(np.real(h[gi, 'gain'])[i]), (f.tolist(), s.tolist()))
