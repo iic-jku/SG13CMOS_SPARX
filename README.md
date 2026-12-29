@@ -273,11 +273,13 @@ An overview of the open-source design flow for SPARX is shown below. The flow co
 │  │  ├─ 📁 s-parameter/
 │  │  ├─ 📁 scripts/
 │  │  └─ 📁 stackups/
-│  └─ 📁 lvs/
-│     ├─ 📁 sparx160_top.klayout.lvs/
-│     ├─ 📁 sparx160_top.magic.lvs/
-│     ├─ 📁 sparx_powdet_sbd.klayout.lvs/
-│     └─ 📁 sparx_powdet_sbd.magic.lvs/
+│  ├─ 📁 lvs/
+│  │  ├─ 📁 sparx160_top.klayout.lvs/
+│  │  ├─ 📁 sparx160_top.magic.lvs/
+│  │  ├─ 📁 sparx_powdet_sbd.klayout.lvs/
+│  │  └─ 📁 sparx_powdet_sbd.magic.lvs/
+│  └─ 📁 reports/
+│     └─ manifest.txt
 ├─ .gitattributes
 ├─ .gitignore
 ├─ CITATION.cff
@@ -345,6 +347,7 @@ Both `simulations/` folders are generated and git-ignored.
 ### Which File Is Used
 
 - The Makefile targets always name one explicitly with `--rcfile`, so a target behaves the same from any working directory.
+- Inside the container, [`.designinit`](.designinit) only exports the PDK variables. It does not wrap `xschem`, so a plain `xschem <file>` uses whatever the current directory provides.
 - Starting Xschem from within one of the two folders picks up that folder's file, which is the normal interactive case.
 - `make open` starts Xschem in the file's own directory, so the same rule applies to every button of the file browser, see [Open the Design Files](#open-the-design-files).
 
@@ -367,15 +370,15 @@ All targets live in the one `Makefile`, so every arrow is a direct `$(MAKE) <tar
 
 At the top level, `make all` runs five stages in this order:
 
-1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), and renders the top-level GDS (`render-gds`).
+1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), records the image, the PDK, the add-on and the git commit of the build in `verification/reports/manifest.txt` (`manifest`), and renders the top-level GDS (`render-gds`).
 2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its Magic DRC, LVS and PEX. Then `klayout-drc`, `gdscheck-drc` (both `DRC_LEVEL=macro`) and `magic-drc` check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
 3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`.
-4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 13 (BPF), 10 (WPD) and 6 (BLC).
+4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 17 (BPF), 10 (WPD) and 8 (BLC).
 5. **Circuit simulation**: `sim-all` runs 22 of the 25 testbenches, all except the three transients of the passive LE models. With the power-detector design variants (`sim-powdet-variants`) and the post-layout runs of the receiver benches, these are 31 simulations.
 
 The simulations run last, so the block benches and the composed-core benches use the LE models that the same invocation has just fitted.
 
-The dashed boxes are the full six-port core: its EM solve (`sim-sparx-core-em`) and its fit with `ORDER=24` and the core's thermal noise (`LE_NOISE=thermal`). `make all` runs them only with `WITH_CORE=1`, because the seven-port EM solve takes about 20 times the core-hours of the three blocks, and the committed run needed 119 GB of memory on 128 MPI ranks. It runs them through `make sparx-core` as one step after the block fits. That step also copies the core's Touchstone files and runs the two `sparx_core_tb_acsp_*` benches, which `sim-all` then repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit, `netlist/spice/sparx_core_le.spice` and `netlist/spectre/sparx_core_le.inc`, in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches.
+The dashed boxes are the full six-port core: its EM solve (`sim-sparx-core-em`) and its fit with `ORDER=24` and the core's thermal noise (`LE_NOISE=thermal`). `make all` runs them only with `WITH_CORE=1`, because the seven-port EM solve takes about 20 times the core-hours of the three blocks, and the committed run needed 119 GB of memory on 128 MPI ranks. It runs them through `make sparx-core` as one step after the block fits. That step also copies the core's Touchstone files and runs the two `sparx_core_le_tb_acsp_*` benches of the new fit, which `sim-all` then repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit, `netlist/spice/sparx_core_le.spice` and `netlist/spectre/sparx_core_le.inc`, in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches.
 
 > [!IMPORTANT]
 > After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`. Otherwise the full-core benches (`sparx_core_le_tb_acsp_*`, `sparx_top_le_tb_*`) keep simulating the core fit of the old layout, and nothing warns about it.
@@ -491,9 +494,19 @@ Default sweep settings are `START_FREQ=60`, `STOP_FREQ=300`, and `STEP_FREQ=20` 
 
 All thirteen layouts of the default sweep pass the KLayout DRC at `macro` level, and their EM simulations are clean as well. The repository commits the DRC reports, the EM results and the fitted models of 160 GHz only. Any other frequency reruns the same targets with `FREQ=<GHz>`, for example `make klayout-drc FREQ=80` and `make sim-bpf-em FREQ=80`.
 
+### Record the Build
+
+To record the container image tag, the PDK and its commit, the version and commit of the GDSFactory PDK add-on, the GDSFactory version and the git commit of the layout build in `verification/reports/manifest.txt`, run:
+
+```sh
+make manifest
+```
+
+`make build-top` runs it after `build-layout`. The `sources:` line reads `uncommitted changes` when the `Makefile` or `scripts/` differ from the commit or hold new files, and `committed` otherwise. The `top:` and `fill:` lines name the top cell of `FREQ` and the `NO_FILL` and `NO_FILL_M5` settings, since the file describes only the last `build-top` and `layout/` can hold other layouts. The `addon:` and `gdsfactory:` lines read `unknown` without the `IHP/` clone and the `.venv/` that `build-pdk` writes. It reads the image and the PDK of the shell it runs in, so run it in the container of the build. Git refuses a repository that another user owns, for example one mounted from Windows into the container: the git and sources lines then read `unknown`, and the message of git names the `git config --global --add safe.directory` line that allows it.
+
 ### Build Top Cell
 
-Builds the top-level cell by running `build-pdk`, `build-layout`, and `render-gds`:
+Builds the top-level cell by running `build-pdk`, `build-layout`, `manifest` and `render-gds`:
 
 ```sh
 make build-top
@@ -837,27 +850,27 @@ make copy-sparam SPARAM=sparx160_blc
 
 ### S-Parameter to Lumped Element Netlist Conversion
 
-Converts an S-parameter Touchstone file into a lumped element (LE) netlist with [snp2le](https://github.com/iic-jku/snp2le). The conversion performs a universal rational fit of the given order and writes a passivity-enforced `.subckt` model that can be resimulated in place of the full EM S-parameter model. The raw EM results (`sparx<FREQ>_<structure>.sNp`, see `copy-sparam`) are used as input.
+Converts an S-parameter Touchstone file into a lumped element (LE) netlist with [snp2le](https://github.com/iic-jku/snp2le). The conversion performs a universal rational fit of the given order and writes a passivity-enforced `.subckt` model that can be resimulated in place of the full EM S-parameter model. The raw EM results (`sparx<FREQ>_<structure>.sNp`, see `copy-sparam`) are used as input. snp2le 0.2.2 makes a fit of up to 100 states (ports times order) passive with a convex refit by default, which the committed BPF and WPD models come from.
 
 - `SNP` is the input Touchstone file (default: the raw BPF EM result `verification/em/s-parameter/sparx160_bpf.s2p`).
-- `ORDER` sets the maximum model order (number of poles) of the universal fit (default: `13`).
+- `ORDER` sets the maximum model order (number of poles) of the universal fit (default: `17`).
 - `LE_FORMAT` selects the output dialect: `spice` (ngspice, `.spice`) or `spectre` (VACASK, `.inc`) (default: `spice`).
 - `LE_OUT` sets the output netlist path, which also names the `.subckt` (default: `netlist/spice/sparx_bpf_le.spice`). If set to an empty value, it falls back to `netlist/spice/<name>_le.spice` for `spice` or `netlist/spectre/<name>_le.inc` for `spectre`, where `<name>` is the input file name without its Touchstone extension.
-- `LE_NOISE` selects the noise of the model: `noiseless` emits the fit's resistors with `noisy=0`, since their noise would follow the fit and not the structure, and `thermal` (snp2le `--thermal-noise`) adds the thermal noise of the passive itself, kT(I - S S<sup>H</sup>) at its ports, as a generator computed from the fit (default: `noiseless`). `thermal` needs an snp2le newer than 0.1.9.
+- `LE_NOISE` selects the noise of the model: `noiseless` emits the fit's resistors with `noisy=0`, since their noise would follow the fit and not the structure, and `thermal` (snp2le `--thermal-noise`) adds the thermal noise of the passive itself, kT(I - S S<sup>H</sup>) at its ports, as a generator computed from the fit (default: `noiseless`).
 
 Running `make snp2le` without arguments reproduces the BPF conversion (first example below). The commands used to generate the LE netlists in `netlist/spice/` are (`LE_FORMAT=spectre` and an `.inc` path in `netlist/spectre/` for the VACASK ones):
 
 ```sh
-make snp2le SNP=verification/em/s-parameter/sparx160_bpf.s2p ORDER=13 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
+make snp2le SNP=verification/em/s-parameter/sparx160_bpf.s2p ORDER=17 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_bpf_le.spice
 make snp2le SNP=verification/em/s-parameter/sparx160_wpd.s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
-make snp2le SNP=verification/em/s-parameter/sparx160_blc.s4p ORDER=6 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_blc_le.spice
+make snp2le SNP=verification/em/s-parameter/sparx160_blc.s4p ORDER=8 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_blc_le.spice
 make snp2le SNP=verification/em/s-parameter/sparx160_core.s7p ORDER=24 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_core_le.spice LE_NOISE=thermal
 ```
 
 
 ### Six-Port Core EM Flow
 
-Runs the complete six-port core EM flow in one target: EM simulation of the core (`sim-sparx-core-em`), copying of the raw and de-embedded S-parameters (`copy-sparam`), lumped element fitting with snp2le (`ORDER=24` with the core's thermal noise, `LE_NOISE=thermal`, in both SPICE and Spectre dialects), and AC S-parameter simulation of the six-port core testbenches (`sparx_core_tb_acsp_ngspice` and `sparx_core_tb_acsp_vacask`).
+Runs the complete six-port core EM flow in one target: EM simulation of the core (`sim-sparx-core-em`), copying of the raw and de-embedded S-parameters (`copy-sparam`), lumped element fitting with snp2le (`ORDER=24` with the core's thermal noise, `LE_NOISE=thermal`, in both SPICE and Spectre dialects), and AC S-parameter simulation of the new fit (`sparx_core_le_tb_acsp_ngspice` and `sparx_core_le_tb_acsp_vacask`).
 
 `make all` runs this target only with `WITH_CORE=1` (default `0`), because the seven-port full-core EM simulation has a very long runtime. Run it, or `make all WITH_CORE=1`, after every change to a structure parameter in `scripts/six_port_gen.py`, since the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches of `sim-all` simulate its committed fit. It starts from `verification/em/layout/sparx<FREQ>_core.gds`, so run `build-layout` for the target frequency first (the 160 GHz core is committed to the repository).
 
@@ -939,7 +952,7 @@ The following testbenches are simulated:
 
 ### Build, Simulate, and Verify All
 
-Runs the complete design flow end to end, in the five stages described in [Makefile Structure](#makefile-structure): the layout (`build-top`), the verification of the power detector and the DRC of the top cell, the EM simulation of the BPF, WPD and BLC with the copy of their S-parameters, the LE models fitted with snp2le, and the circuit simulation of all Xschem testbenches (`sim-all`). `WITH_CORE=1` adds the six-port core EM flow (`sparx-core`, the dashed boxes in the figure) before `sim-all`. The default `WITH_CORE=0` reuses the committed full-core fit.
+Runs the complete design flow end to end, in the five stages described in [Makefile Structure](#makefile-structure): the layout (`build-top`), the verification of the power detector (`klayout-verify`, `gdscheck-drc`, `magic-verify`), the KLayout, gdscheck and Magic DRC of the top cell (`klayout-drc`, `gdscheck-drc`, `magic-drc`) and its LVS with KLayout and with Magic + Netgen (`klayout-lvs`, `magic-lvs`), the EM simulation of the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`) with the copy of their S-parameters (`copy-sparam`), the LE models fitted with `snp2le`, and the circuit simulation of 22 of the 25 Xschem testbenches (`sim-all`). A violation in the DRC or a mismatch in the LVS stops the flow, see [Design Rule Check (DRC)](#design-rule-check-drc) and [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs). `WITH_CORE=1` adds the six-port core EM flow (`sparx-core`, the dashed boxes in the figure) before `sim-all`. The default `WITH_CORE=0` reuses the committed full-core fit.
 
 ```sh
 make all
@@ -951,16 +964,18 @@ make all WITH_CORE=1
 
 ### Release
 
-Copies the final top-level GDS from `layout/` to `release/v.<VERSION>/gds/`, the generated netlists into `release/v.<VERSION>/netlist/`, and the rendered images into `release/v.<VERSION>/img/`.
+Copies the final top-level GDS from `layout/` to `release/v.<VERSION>/gds/` and writes its MD5 checksum beside it, the generated netlists into `release/v.<VERSION>/netlist/`, and the rendered images into `release/v.<VERSION>/img/`.
 
 The following folders are exported:
 
-- `layout/<TOP>.gds` -> `release/v.<VERSION>/gds/<TOP>.gds`
+- `layout/<TOP>.gds` -> `release/v.<VERSION>/gds/<TOP>.gds`, and its checksum `release/v.<VERSION>/gds/<TOP>.gds.md5`
 - `netlist/schematic` -> `release/v.<VERSION>/netlist/schematic`
 - `netlist/layout` -> `release/v.<VERSION>/netlist/layout`
 - `render/img/<TOP>_black.png` -> `release/v.<VERSION>/img/<TOP>_black.png`
 - `render/img/<TOP>_white.png` -> `release/v.<VERSION>/img/<TOP>_white.png`
 - `render/img/<TOP>_black_TM2.png` -> `release/v.<VERSION>/img/<TOP>_black_TM2.png`
+
+`<TOP>.gds.md5`, in the format of `md5sum`, is the checksum to name in a submission, and `cd release/v.<VERSION>/gds && md5sum -c <TOP>.gds.md5` checks a copy. The GDS holds no write date, but two `build-layout` runs of one commit do not write the same bytes (the elements of the top cell come in another order), so a rebuild changes the checksum.
 
 Run with default version (`2.0.0`):
 
@@ -996,7 +1011,8 @@ This project's own continuous integration runs the full variant: the [`regressio
 To keep the runtime low while still covering most of the toolchain, the regression makes the following trade-offs:
 
 - Only the small `sparx_powdet_sbd` power-detector cell is fully verified. KLayout DRC, KLayout LVS, and KLayout PEX are run. Magic DRC, Magic + Netgen LVS, and Magic PEX are run. gdscheck runs only the rule decks `cont` and `via1`, which this cell passes, so a broken gdscheck fails the regression.
-- The six-port top cell `sparx160_top` gets LVS only, against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes 6 to 30 minutes (depending on the load of the host) and 5 GB of memory, so only `regression-full` runs it.
+- The six-port top cell `sparx160_top` gets the gdscheck DRC at `macro` level (suite `core`), which takes under a minute, so a PDK or tool update that breaks the layout or a rule deck fails the regression. Its KLayout DRC took 11 minutes on the `2026.12` image, which would double the run time of `regression`, so only `make all` runs it.
+- The top cell gets LVS against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes 6 to 30 minutes (depending on the load of the host) and 5 GB of memory, so only `regression-full` runs it.
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
 - The layout is generated at a single frequency (160 GHz). No frequency sweep is run.
@@ -1007,9 +1023,11 @@ The following tools and flows are checked:
 | --- | --- |
 | GDSFactory PDK add-on build (git clone + pip install) | `build-pdk` (via `build-top`) |
 | GDSFactory (programmatic six-port layout generation) | `build-layout` (via `build-top`) |
+| Build record (image, PDK, add-on, GDSFactory and git commit) | `manifest` (via `build-top`) |
 | `sak-render.py` (GDS-to-image rendering) | `render-gds` (via `build-top`) |
 | Xschem netlisting, KLayout DRC, KLayout LVS, KLayout PEX | `klayout-verify CELL=sparx_powdet_sbd` |
-| gdscheck DRC (`sak-drc.sh -g`) | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
+| gdscheck DRC (`sak-drc.sh -g`) of the top cell, suite `core` | `gdscheck-drc` (`CELL=sparx160_top`) |
+| gdscheck DRC of selected rule decks | `gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1` |
 | Xschem netlisting, Magic DRC, Magic + Netgen LVS, Magic PEX | `magic-verify CELL=sparx_powdet_sbd` |
 | Xschem netlisting, Magic + Netgen LVS of the top cell with `lvsres` | `magic-lvs` (`CELL=sparx160_top`) |
 | Xschem netlisting, KLayout LVS of the top cell with `lvsres` | `klayout-lvs` (`CELL=sparx160_top`, `regression-full` only) |
@@ -1030,7 +1048,7 @@ The following tools and flows are checked:
 - `verification/em/layout/`, `verification/em/palace_model/` and `verification/em/s-parameter/` (the EM structures, the Palace meshes and results, and the copied Touchstone files)
 - `netlist/` (the schematic, layout and PEX netlists of the power detector, and the SPICE and Spectre lumped element netlists)
 - `render/img/` (the chip renders)
-- `verification/drc/` and `verification/lvs/`
+- `verification/drc/`, `verification/lvs/` and `verification/reports/` (the DRC and LVS reports and the build manifest)
 - `schematic/xschem/simulations/`, `testbenches/xschem/simulations/` and the `plot_simulations/` outputs (`data/`, `figures/`, `__pycache__/`)
 - the `__pycache__` folders under `scripts/` and `verification/em/scripts/`, and the kpex leftovers `*.nodes` and `*.sim` in the repository root
 

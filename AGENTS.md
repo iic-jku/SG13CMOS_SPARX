@@ -24,7 +24,7 @@ When adding a flow or a folder, mirror the template layout and its `Makefile` co
 | `schematic/xschem/` | Power detector and six-port schematics and symbols, symbols of the lumped-element (LE) models |
 | `testbenches/xschem/` | ngspice and VACASK testbenches, `plot_simulations/` scripts with their `data/` and `figures/` |
 | `netlist/` | `schematic`, `layout`, `pex` (power detector), `spice` and `spectre` (LE models from snp2le) |
-| `verification/drc/`, `verification/lvs/` | DRC and LVS run folders |
+| `verification/drc/`, `verification/lvs/`, `verification/reports/` | DRC and LVS run folders, the build manifest of `build-top` |
 | `verification/em/` | `layout/` (EM structures from `build-layout`), `metal_model/` (surface versus volume metal, the check and its scripts), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/` (Palace drivers), `stackups/` (stackup notes) |
 | `render/`, `release/v.<version>/`, `doc/` | Renders, published releases, Quarto documentation site |
 | `sscs-ose-code-a-chip/` | ISSCC'27 Code-a-Chip notebook with its own copies of GDS and assets, not driven by the `Makefile` |
@@ -33,7 +33,7 @@ When adding a flow or a folder, mirror the template layout and its `Makefile` co
 ## Makefiles
 
 - The root `Makefile` drives every flow, and `README.md` documents each target. Read it before changing a flow.
-- It sets `.DEFAULT_GOAL := help`, and `make help` lists every target from its `## ` comment. Give every new target a `## ` comment on the rule line and a `.PHONY:` line.
+- It sets `.DEFAULT_GOAL := help`, and `make help` lists every target from its `## ` comment. Give every new target a `## ` comment on the rule line and a `.PHONY:` line, and no comment above the rule line: what a target does and why goes into `README.md`. A recipe line that looks wrong without its reason (a commented-out line, a `-` that ignores an exit status) carries one short comment right above it. Section headers and a one-line description above a variable stay.
 - Overridable variables use `?=` with a `# Override with: make <target> VAR=<value>` comment above them and are set on the command line, for example `FREQ=<GHz>`, `CELL=<cell>`, `TB=<testbench>`, `VARIANT=<m16|m1_pex|m1_kpex>`, `NP=<procs>`.
 - There is no RTL and no cocotb testbench in this repo.
 - Each folder with schematics has its own `xschemrc`, and the targets pass it with `--rcfile`. See "Xschem Configuration" in `README.md`.
@@ -45,7 +45,7 @@ Run from the repo root. These are the narrow targets for checking a change. `mak
 
 ```sh
 make help                                        # targets of the Makefile
-make build-top                                   # build-pdk, build-layout at 160 GHz, render-gds
+make build-top                                   # build-pdk, build-layout at 160 GHz, manifest, render-gds
 make build-layout FREQ=77 NO_FILL=1              # layout at another frequency, no metal fill
 make klayout-verify CELL=sparx_powdet_sbd        # KLayout DRC, LVS, PEX
 make magic-verify CELL=sparx_powdet_sbd          # Magic DRC, Netgen LVS, Magic PEX
@@ -53,7 +53,7 @@ make klayout-drc                                 # top cell at DRC_LEVEL=macro
 make gdscheck-drc                                # top cell at DRC_LEVEL=macro, suite core
 make sim-wpd-em                                  # Palace EM of the WPD (sim-blc-em, sim-bpf-em likewise)
 make copy-sparam SPARAM=sparx160_wpd             # Palace output to verification/em/s-parameter/
-make snp2le SNP=verification/em/s-parameter/sparx160_wpd_deembedded.s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
+make snp2le SNP=verification/em/s-parameter/sparx160_wpd.s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
 make sim-xschem TB=sparx_wpd_le_tb_acsp_vacask   # one testbench, simulator from the name suffix
 make regression                                  # tool/flow smoke test, reuses the committed WPD EM result
 ```
@@ -72,7 +72,7 @@ make regression                                  # tool/flow smoke test, reuses 
 - The EM port settings `SIGNAL_CROSS_SECTION`, `GROUND_CROSS_SECTION` and `Z0` are passed to `palace_sim.py`, not read from the layout. They must match `signal_cross_section`, `ground_cross_section` and `Z0` in `six_port_gen.py`.
 - The Palace process stackup comes from the PDK (`$PDK_ROOT/$PDK/libs.tech/palace/XML_stackup/legacy/`, or `workflow/` in PDKs that pin a gds2palace from before 2026-09-26) and is not vendored here. The drivers look in both folders. `verification/em/stackups/README.md` describes the options.
 - The EM drivers use gds2palace's surface metal model (no `filled_metals`, no `External` on the `Conductivity` boundaries). `verification/em/metal_model/README.md` records why and what it costs in accuracy. Read it before changing either setting.
-- snp2le fits the raw EM results (`sparx<FREQ>_<block>.sNp`, not `*_deembedded.sNp`), the full core in `sparx-core` with `LE_NOISE=thermal` (the core's thermal noise). The fit orders in use are in the `all` and `sparx-core` targets (BPF 13, WPD 10, BLC 6, core 24). The models only need to be passive inside the fitted 80 to 240 GHz band: the WPD fit reaches σ_max 1.618 at 679 GHz, and that is accepted.
+- snp2le fits the raw EM results (`sparx<FREQ>_<block>.sNp`, not `*_deembedded.sNp`), the full core in `sparx-core` with `LE_NOISE=thermal` (the core's thermal noise). The fit orders in use are in the `all` and `sparx-core` targets (BPF 17, WPD 10, BLC 8, core 24), chosen by a sweep of every order cap (#34). All four models are strictly passive at every frequency: snp2le 0.2.2 makes the BPF and WPD fits passive with its convex refit, which runs by default up to 100 states (ports times order), and the BLC fit at order 8 needs no enforcement.
 - Testbench names end in `_ngspice` or `_vacask`, which selects the netlist format and the simulator in `sim-xschem`. VACASK runs with `-sp`, so `sim-xschem` calls the postprocess scripts itself by name pattern: a new kind of `_vacask` testbench needs its line there, as does an `_ngspice` testbench with a check script (`sparx_powdet_sbd_tb_acsp_ngspice`).
 - Power-detector variants (`VARIANT=m16`, `VARIANT=m1_pex`, and `VARIANT=m1_kpex` for ngspice only) are rewritten from the emitted VACASK or ngspice netlist by `scripts/powdet_variant.py` and run in `testbenches/xschem/simulations/<VARIANT>/`.
 - ngspice runs headless with `-b`, so `plot` commands in a `.control` block do nothing. Testbenches export their results to `testbenches/xschem/plot_simulations/data/`, and `make sim-view-xschem SCRIPT=<script>` plots them.
@@ -84,13 +84,14 @@ make regression                                  # tool/flow smoke test, reuses 
 - Most build outputs are committed (GDS, netlists, Palace results, Touchstone files, reports, renders). Targets overwrite them, and `make clean` deletes them, `layout/` included. Check `git status` after a run, commit only what the change needs, and `git restore` the rest.
 - After `make clean`, `make regression` fails at `copy-sparam` until the WPD Palace result is restored or regenerated with `make sim-wpd-em`. The seven-port core result only comes back with `make sparx-core`.
 - `make snp2le` without `LE_OUT=` writes to `netlist/spice/sparx_bpf_le.spice`, whatever `SNP` is. Pass `LE_OUT=<path>`, or `LE_OUT=` (empty) for a name derived from the input.
+- A refit on another host rewrites the block netlists and their bench tables without a change of the model: between two hosts the BPF element values differed from their fifth digit on but S only by 1.6e-8, the WPD moved by 1e-9 in S and the BLC below the 9 digits of the bench tables. The convex refit of the BPF also follows the thread count of its solver, the CPU count of the host, by up to 1e-7 in S from 1 to 32 threads. `make regression` refits the WPD, so on another host it rewrites the WPD netlists and possibly the last digits of the WPD bench tables.
 - `make release` defaults to `VERSION=2.0.0` and overwrites the committed `release/v.2.0.0/`. Never run it without an explicit new `VERSION`.
 - `make klayout-drc-regular` reports antenna violations that IHP waived for the tapeout (`KNOWN_ISSUES.md`).
 - The KLayout LVS of the top cell takes 6 to 30 minutes (depending on the load of the host) and 5 GB, so `regression` runs only the Magic LVS of the top cell, and `regression-full` both.
 - KLayout is the sign-off DRC, and gdscheck and Magic pass too, so `magic-verify` and `make all` run the Magic DRC. Fix a report of any of them upstream, not with make's `-` prefix in a flow. Keep `-f` patterns for Magic away from the top cell: `sak-drc.sh` refuses one that matches it, because Magic would check an empty cell. `DRC_JOBS=<n>` caps the KLayout processes and sets the gdscheck threads.
 - `palace -np $(NP)` uses `NP=4` by default. Open MPI counts physical cores and aborts with "not enough slots" on smaller hosts: lower `NP` or set `OMPI_MCA_hwloc_base_use_hwthreads_as_cpus=1` as `regression.yml` does.
 - An ngspice RF port (`portnum`) keeps its `z0` in series in every analysis, `op`, `ac` and `tran` included. It is the source resistance of the bench, and a resistor in front of it moves the `sp` reference plane and doubles the source impedance.
-- `klayout-pex` runs the 2.5D engine of `kpex` through `sak-pex.sh -k`, which the image ships from `2026.11` on (with kpex 0.10.0). A full-RC extraction of the small `sparx_powdet_sbd` takes about 1 min where Magic takes seconds, so use `magic-pex` for a quick netlist.
+- `klayout-pex` runs the 2.5D engine of `kpex` through `sak-pex.sh -k`, which the image ships from `2026.11` on (with kpex 0.10.0). A full-RC extraction of the small `sparx_powdet_sbd` takes about 2 min where Magic takes seconds, so use `magic-pex` for a quick netlist.
 
 ## License headers
 

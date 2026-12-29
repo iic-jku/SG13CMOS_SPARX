@@ -66,6 +66,6 @@ SPDX-FileCopyrightText = "2025-2026 The SPARX Team"
 SPDX-License-Identifier = "Apache-2.0 WITH SHL-2.1"
 
 [[annotations]]
-path = ["verification/drc/**", "verification/lvs/**", "verification/em/layout/**", "verification/em/palace_model/**", "verification/em/s-parameter/**", "verification/em/stackups/**", "verification/em/metal_model/README.md", "verification/em/metal_model/results/**"]
+path = ["verification/drc/**", "verification/lvs/**", "verification/reports/**", "verification/em/layout/**", "verification/em/palace_model/**", "verification/em/s-parameter/**", "verification/em/stackups/**", "verification/em/metal_model/README.md", "verification/em/metal_model/results/**"]
 SPDX-FileCopyrightText = "2025-2026 The SPARX Team"
 SPDX-License-Identifier = "Apache-2.0 WITH SHL-2.1"

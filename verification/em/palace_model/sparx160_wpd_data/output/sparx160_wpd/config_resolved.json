@@ -2,7 +2,7 @@
   "Boundaries": {
     "Absorbing": {
       "Attributes": [
-        13
+        11
       ],
       "Order": 2
     },
@@ -12,6 +12,7 @@
           1
         ],
         "Conductivity": 23190000.0,
+        "Crack": false,
         "External": false,
         "Permeability": 1.0,
         "Thickness": 0.4900000000000002
@@ -20,25 +21,8 @@
         "Attributes": [
           2
         ],
-        "Conductivity": 23190000.0,
-        "External": false,
-        "Permeability": 1.0,
-        "Thickness": 0.4900000000000002
-      },
-      {
-        "Attributes": [
-          3
-        ],
         "Conductivity": 30300000.0,
-        "External": false,
-        "Permeability": 1.0,
-        "Thickness": 3.0
-      },
-      {
-        "Attributes": [
-          4
-        ],
-        "Conductivity": 30300000.0,
+        "Crack": false,
         "External": false,
         "Permeability": 1.0,
         "Thickness": 3.0
@@ -48,50 +32,59 @@
       {
         "Active": true,
         "Attributes": [
-          10
+          8
         ],
         "C": 0.0,
         "Cs": 0.0,
         "Direction": "Z",
         "Excitation": 1,
+        "ExcitationAmplitude": 1.0,
+        "ExcitationPhase": 0.0,
         "IncludeInSynthesis": true,
         "Index": 1,
         "L": 0.0,
         "Ls": 0.0,
         "R": 50.0,
-        "Rs": 0.0
+        "Rs": 0.0,
+        "SynthesisAnchor": false
       },
       {
         "Active": true,
         "Attributes": [
-          11
+          9
         ],
         "C": 0.0,
         "Cs": 0.0,
         "Direction": "Z",
         "Excitation": 2,
+        "ExcitationAmplitude": 1.0,
+        "ExcitationPhase": 0.0,
         "IncludeInSynthesis": true,
         "Index": 2,
         "L": 0.0,
         "Ls": 0.0,
         "R": 50.0,
-        "Rs": 0.0
+        "Rs": 0.0,
+        "SynthesisAnchor": false
       },
       {
         "Active": true,
         "Attributes": [
-          12
+          10
         ],
         "C": 0.0,
         "Cs": 0.0,
         "Direction": "Z",
         "Excitation": 3,
+        "ExcitationAmplitude": 1.0,
+        "ExcitationPhase": 0.0,
         "IncludeInSynthesis": true,
         "Index": 3,
         "L": 0.0,
         "Ls": 0.0,
         "R": 50.0,
-        "Rs": 0.0
+        "Rs": 0.0,
+        "SynthesisAnchor": false
       }
     ]
   },
@@ -99,7 +92,7 @@
     "Materials": [
       {
         "Attributes": [
-          5
+          3
         ],
         "Conductivity": 0.0,
         "LondonDepth": 0.0,
@@ -109,7 +102,7 @@
       },
       {
         "Attributes": [
-          6
+          4
         ],
         "Conductivity": 0.0,
         "LondonDepth": 0.0,
@@ -119,27 +112,27 @@
       },
       {
         "Attributes": [
+          5
+        ],
+        "Conductivity": 0.0,
+        "LondonDepth": 0.0,
+        "LossTan": 0.0,
+        "Permeability": 1.0,
+        "Permittivity": 4.1
+      },
+      {
+        "Attributes": [
+          6
+        ],
+        "Conductivity": 0.0,
+        "LondonDepth": 0.0,
+        "LossTan": 0.0,
+        "Permeability": 1.0,
+        "Permittivity": 4.1
+      },
+      {
+        "Attributes": [
           7
-        ],
-        "Conductivity": 0.0,
-        "LondonDepth": 0.0,
-        "LossTan": 0.0,
-        "Permeability": 1.0,
-        "Permittivity": 4.1
-      },
-      {
-        "Attributes": [
-          8
-        ],
-        "Conductivity": 0.0,
-        "LondonDepth": 0.0,
-        "LossTan": 0.0,
-        "Permeability": 1.0,
-        "Permittivity": 4.1
-      },
-      {
-        "Attributes": [
-          9
         ],
         "Conductivity": 0.0,
         "LondonDepth": 0.0,
@@ -157,7 +150,6 @@
     "AddInterfaceBoundaryElements": true,
     "CleanUnusedElements": true,
     "CrackDisplacementFactor": 1e-12,
-    "CrackInternalBoundaryElements": true,
     "ExportPrerefinedMesh": false,
     "L0": 1e-06,
     "MakeHexahedral": false,
@@ -185,10 +177,11 @@
     "Output": "output/sparx160_wpd",
     "OutputFormats": {
       "GridFunction": false,
+      "InteriorBoundaries": "Average",
       "Paraview": true
     },
     "Type": "Driven",
-    "Verbose": 3
+    "Verbose": 2
   },
   "Solver": {
     "Device": "CPU",
@@ -212,23 +205,26 @@
     },
     "Linear": {
       "AMGAggressiveCoarsening": false,
+      "AMSAgglomerationTarget": 2048,
       "AMSMaxIts": 2,
       "AMSSingularOperator": false,
       "AMSVectorInterpolation": false,
       "ColumnOrdering": "Default",
-      "ComplexCoarseSolve": false,
+      "ComplexCoarseSolve": true,
       "DivFreeMaxIts": 1000,
       "DivFreeTol": 1e-12,
       "DropSmallEntries": false,
       "EstimatorMG": false,
       "EstimatorMaxIts": 10000,
-      "EstimatorTol": 1e-06,
-      "GSOrthogonalization": "MGS",
-      "InitialGuess": false,
+      "EstimatorTol": 0.01,
+      "GSOrthogonalization": "Default",
+      "InitialGuess": true,
       "KSPType": "GMRES",
+      "LondonPCShift": 0.1,
       "MGAuxiliarySmoother": true,
       "MGCoarsenType": "Logarithmic",
       "MGCycleIts": 1,
+      "MGCycleType": "Symmetric",
       "MGMaxLevels": 100,
       "MGSmoothChebyshev4th": true,
       "MGSmoothEigScaleMax": 1.0,
@@ -241,6 +237,8 @@
       "PCMatReal": false,
       "PCMatShifted": false,
       "PCSide": "Default",
+      "PMLSmootherThreshold": 2.0,
+      "PMLSubdomainSolver": "None",
       "ReorderingReuse": true,
       "STRUMPACKButterflyLevels": 1,
       "STRUMPACKCompressionTol": 0.001,

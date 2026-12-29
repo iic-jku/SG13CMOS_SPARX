@@ -114,9 +114,9 @@ ngspice is also used for the top-level transients, as an independent integrator 
 
 | testbench | DUT | ports |
 |---|---|---|
-| `sparx_bpf_le_tb_acsp_ngspice`<br>`sparx_bpf_le_tb_acsp_vacask` | hairpin bandpass filter fit, order 13 | 2 |
+| `sparx_bpf_le_tb_acsp_ngspice`<br>`sparx_bpf_le_tb_acsp_vacask` | hairpin bandpass filter fit, order 17 | 2 |
 | `sparx_wpd_le_tb_acsp_ngspice`<br>`sparx_wpd_le_tb_acsp_vacask` | Wilkinson divider fit, order 10 | 3 |
-| `sparx_blc_le_tb_acsp_ngspice`<br>`sparx_blc_le_tb_acsp_vacask` | branch-line coupler fit, order 6 | 4 |
+| `sparx_blc_le_tb_acsp_ngspice`<br>`sparx_blc_le_tb_acsp_vacask` | branch-line coupler fit, order 8 | 4 |
 | `sparx_core_le_tb_acsp_ngspice`<br>`sparx_core_le_tb_acsp_vacask` | **single fit of the whole core**, order 24 | 7 |
 | `sparx_core_tb_acsp_ngspice`<br>`sparx_core_tb_acsp_vacask` | **composition** of BPF, WPD and three BLCs | 7 |
 
@@ -124,7 +124,7 @@ ngspice is also used for the top-level transients, as an independent integrator 
 
 **Post-processing.** `plot_simulations/plot_n_port_tb_acsp_ngspice.py` and `plot_n_port_tb_acsp_vacask.py`. One script serves every port count. The VACASK script discovers the port count by probing the `s(i,j)` vector names, the ngspice script reads the column header of the `wrdata` table.
 
-**Settings.** ngspice runs `sp lin 1001 f_min f_max`, VACASK runs `analysis sp1 acsp ports=["V1", "R1", ...]` over the same grid. The band comes from `sim_range.inc` and `sim_range.spice`, currently 80 GHz to 240 GHz.
+**Settings.** ngspice runs `sp lin 1001 f_min f_max`, VACASK runs `analysis sp1 acsp ports=["V1", "R1", ...]` over the same band. The band comes from `sim_range.inc` and `sim_range.spice`, currently 80 GHz to 240 GHz.
 
 ```bash
 make sim-xschem TB=sparx_core_le_tb_acsp_vacask
@@ -135,13 +135,13 @@ make sim-xschem TB=sparx_core_le_tb_acsp_vacask
 **Findings.**
 
 - The order-24 full-core fit reproduces the EM Touchstone at 160 GHz within 0.45 dB and 9.9 degrees across all 49 S-parameters. Both extremes fall on one output-to-output coupling at -35 dB. Every other parameter is within 0.36 dB and 5 degrees, and every one above -20 dB within 2.7 degrees.
-- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.5 degrees, but overestimates the RF-path amplitude imbalance by up to 2.9 dB, because it contains neither the coupling between adjacent couplers nor the interconnects between the blocks.
+- The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.1 degrees, but overestimates the RF-path amplitude imbalance by up to 2.5 dB, because it contains neither the coupling between adjacent couplers nor the interconnects between the blocks.
 - ngspice and VACASK agree within 0.001 dB on both models.
 
 **Limits.**
 
 - `sim_range.{inc,spice}` claims to be auto-generated but `make snp2le` does not regenerate it. If the fit band is changed, both files must be edited by hand, otherwise the benches sweep outside the band the fit ever saw, where a vector fit extrapolates confidently and wrongly.
-- A dB comparison against the Touchstone is meaningless in the filter stopband notches, where the level is -55 dB to -66 dB and a slightly shifted notch costs tens of dB while the linear error stays below 0.08. Compare in the passband, or compare linear.
+- Where the full-core EM is at -55 dB and below, as in the BPF stopband, a dB comparison of the core models says little: the full-core fit misses the EM there by up to 3.4 dB and the composed core by up to 34 dB, while the linear error stays below 0.003. Compare in the passband, or compare linear. The BPF fit itself follows its EM within 0.07 dB down to -79 dB.
 - The fitted resistors are emitted noiseless on purpose, since their noise would follow the fit and not the structure, so the BPF, WPD and BLC models carry no noise and must not be used for a noise budget of the passives. The full-core fit carries the core's thermal noise instead, from a generator snp2le adds with `--thermal-noise`, and it adds 0.0001 dB to the receiver noise figure, see [the receiver noise figure](#42-receiver-noise-figure-from-four-noise-estimates).
 
 ## 2. Passive models, transient
@@ -581,7 +581,7 @@ Each variant runs in `simulations/<variant>/` and every output file carries the 
 
 What the extraction contributes is worth stating exactly, since "post-layout" can mean many things. With the resistance-gated `extresist` settings the Makefile uses, the extracted netlist is the schematic plus its parasitic capacitors, plus the deterministic route resistances of the supply, output and reference nets, of which the 22 Ohm in series with the feedback resistor is the largest. Net effect on the fabricated design: the responsivity falls 5.9 percent, from 41.2 V/W to 38.8 V/W, the input impedance detunes from 51 - j10 Ohm to 40 - j25 Ohm, and the video bandwidth falls 13 percent. The ground net is idealized onto the pin, because the extraction returns the transistor sources to ground through a substrate-like path that the layout does not have, and leaving it in place changes every large-signal number by 6 to 16 dB.
 
-The netlist in `netlist/pex/` carries a correction that must not be lost. The `EXT_MODE=3` full-RC run with this Magic version and PDK deck hits [magic#557](https://github.com/RTimothyEdwards/magic/issues/557): the coupling capacitance is emitted twice, and the substrate capacitance that `extresist` parks on internal nodes of the ground net is discarded when the variant script idealises `vss`. The committed netlist has the capacitance per net pair rebuilt from an `extract all` plus `ext2spice hierarchy off` reference of the same layout, which its header documents. Re-running `make magic-pex` alone overwrites that and reintroduces the error, which is worth knowing because the failure is quiet: before the correction the post-layout responsivity read 41.4 V/W, that is 0.5 percent *above* the schematic, and the plausible-sounding story that the routing resistance gives back what the capacitors take was an artefact of the double count.
+The netlist in `netlist/pex/` carries a correction that must not be lost. The `EXT_MODE=3` full-RC run it was built from (2026-08-30) hit [magic#557](https://github.com/RTimothyEdwards/magic/issues/557): the coupling capacitance was emitted twice, and the substrate capacitance that `extresist` parks on internal nodes of the ground net was discarded when the variant script idealises `vss`. The committed netlist has the capacitance per net pair rebuilt from an `extract all` plus `ext2spice hierarchy off` reference of the same layout, which its header documents. Magic 8.3.715 of the `2026.12` image no longer emits the coupling capacitance twice, but its full-RC run gives 226.7 fF in total against the 210.0 fF of the corrected netlist (60.1 fF against 50.3 fF on `vout` and its subnodes), so re-running `make magic-pex` alone still replaces the netlist the post-layout results come from. That is worth knowing because such a failure is quiet: before the correction the post-layout responsivity read 41.4 V/W, that is 0.5 percent *above* the schematic, and the plausible-sounding story that the routing resistance gives back what the capacitors take was an artefact of the double count.
 
 ## Traps worth knowing
 

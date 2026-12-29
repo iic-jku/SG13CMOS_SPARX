@@ -44,7 +44,7 @@ X39 a_8474_2725# vss cap_cmim l=10u w=10u
 X40 vdd vss cap_cmim l=10u w=10u
 X41 a_8474_2725# vdd vss rhigh l=2u w=0.5u
 X42 vout dw_8122_4047# vdd vdd sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps=5.38u w=5u l=0.13u
-X43 a_8232_4131# dw_8122_4047# vss schottky_nbl1 l=1.2u w=2.655u
+X43 a_8232_4131# dw_8122_4047# vss schottky_nbl1
 X44 vdd dw_8122_4047# vout vdd sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps=5.38u w=5u l=0.13u
 X45 vss dw_8122_4047# vout vss sg13_lv_nmos ad=0.475p pd=2.88u as=0.475p ps=2.88u w=2.5u l=0.13u
 X46 vdd vss cap_cmim l=10u w=10u
@@ -113,7 +113,7 @@ X108 vdd vss cap_cmim l=10u w=10u
 X109 vout dw_8122_4047# vss vss sg13_lv_nmos ad=0.475p pd=2.88u as=0.475p ps=2.88u w=2.5u l=0.13u
 X110 vdd dw_8122_4047# vout vdd sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps=5.38u w=5u l=0.13u
 X111 a_8232_4131# a_8474_2725# vss rsil l=2.5u w=0.5u
-X112 a_9398_3295# dw_9390_4047# vss schottky_nbl1 l=1.2u w=2.655u
+X112 a_9398_3295# dw_9390_4047# vss schottky_nbl1
 X113 a_8474_2725# vss cap_cmim l=10u w=10u
 X114 vdd vss cap_cmim l=10u w=10u
 X115 vdd dw_8122_4047# vout vdd sg13_lv_pmos ad=0.95p pd=5.38u as=0.95p ps=5.38u w=5u l=0.13u

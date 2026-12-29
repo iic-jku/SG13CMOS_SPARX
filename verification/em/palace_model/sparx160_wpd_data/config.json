@@ -1,7 +1,7 @@
 {
     "Problem": {
         "Type": "Driven",
-        "Verbose": 3,
+        "Verbose": 2,
         "Output": "output/sparx160_wpd"
     },
     "Model": {
@@ -22,7 +22,9 @@
             "Type": "Default",
             "KSPType": "GMRES",
             "Tol": 1e-06,
-            "MaxIts": 400
+            "MaxIts": 400,
+            "ComplexCoarseSolve": true,
+            "EstimatorTol": 0.01
         },
         "Order": 2,
         "Device": "CPU",
@@ -43,35 +45,35 @@
         "Materials": [
             {
                 "Attributes": [
-                    5
+                    3
                 ],
                 "Permittivity": 1.0,
                 "Conductivity": 0.0
             },
             {
                 "Attributes": [
-                    6
+                    4
                 ],
                 "Permittivity": 6.6,
                 "Conductivity": 0.0
             },
             {
                 "Attributes": [
+                    5
+                ],
+                "Permittivity": 4.1,
+                "Conductivity": 0.0
+            },
+            {
+                "Attributes": [
+                    6
+                ],
+                "Permittivity": 4.1,
+                "Conductivity": 0.0
+            },
+            {
+                "Attributes": [
                     7
-                ],
-                "Permittivity": 4.1,
-                "Conductivity": 0.0
-            },
-            {
-                "Attributes": [
-                    8
-                ],
-                "Permittivity": 4.1,
-                "Conductivity": 0.0
-            },
-            {
-                "Attributes": [
-                    9
                 ],
                 "Permittivity": 1.0
             }
@@ -94,20 +96,6 @@
                 "Attributes": [
                     2
                 ],
-                "Conductivity": 23190000.0,
-                "Thickness": 0.4900000000000002
-            },
-            {
-                "Attributes": [
-                    3
-                ],
-                "Conductivity": 30300000.0,
-                "Thickness": 3.0
-            },
-            {
-                "Attributes": [
-                    4
-                ],
                 "Conductivity": 30300000.0,
                 "Thickness": 3.0
             }
@@ -119,7 +107,7 @@
                 "Direction": "Z",
                 "Excitation": 1,
                 "Attributes": [
-                    10
+                    8
                 ]
             },
             {
@@ -128,7 +116,7 @@
                 "Direction": "Z",
                 "Excitation": 2,
                 "Attributes": [
-                    11
+                    9
                 ]
             },
             {
@@ -137,13 +125,13 @@
                 "Direction": "Z",
                 "Excitation": 3,
                 "Attributes": [
-                    12
+                    10
                 ]
             }
         ],
         "Absorbing": {
             "Attributes": [
-                13
+                11
             ],
             "Order": 2
         }

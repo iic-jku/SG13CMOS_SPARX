@@ -1,0 +1,8 @@
+image: 2026.12
+pdk: ihp-sg13g2 141fa84d3efdc1e6e65236e1896f7f1b0ed2bc02
+addon: 0.2.0 bd14027aaadd37a78ce6554a46bb22a6c95e1f04
+gdsfactory: 9.51.0
+git: 2d6083564dc8f5116d6149ad8bc325c9e5bb88fc
+sources: committed
+top: sparx160_top
+fill: NO_FILL=0 NO_FILL_M5=0
