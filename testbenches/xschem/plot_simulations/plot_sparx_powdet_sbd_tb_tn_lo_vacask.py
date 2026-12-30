@@ -1,19 +1,22 @@
 # SPDX-FileCopyrightText: 2026 The SPARX Team
 # SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
-# Description: Noise figure of the SBD detector against LO power from four noise estimates, with the transient-noise ladder at five LO levels.
+# Description: Noise figure of the SBD detector against LO power from four noise estimates, with the transient-noise ladder at nine LO levels.
 
 # TRANSIENT NOISE OF THE SBD POWER DETECTOR AGAINST LO DRIVE.
 #
-# The testbench runs the noisescale ladder of the TN bench at five LO levels.
+# The testbench runs the noisescale ladder of the TN bench at nine LO levels.
 # At each level the output PSD is split as in plot_sparx_powdet_sbd_tb_tn_vacask.py,
 #
 #   S_out(f, x) = a(f) * x + b(f) * x^2,     x = noisescale^2,
 #
 # from the two extreme rungs, and the linear term a is averaged over the
-# band +-20 % around the 2 GHz IF of the NF bench's LO sweep. The levels are
-# points of that sweep's grid, so the noise figure follows with the same
-# hbac conversion in the denominator as hbnoise, pnoise and the small-signal
-# noise at the dc operating point of that sweep:
+# band +-20 % around the 2 GHz IF of the NF bench's LO sweep. The PSD falls so
+# steeply there that this average lies 0.7 dB to 0.8 dB above the value at
+# 2 GHz, so it is scaled back with the shape of hbnoise at the same LO level
+# over the same Welch bins. The levels are points of that sweep's grid, so the
+# noise figure follows with the same hbac conversion in the denominator as
+# hbnoise, pnoise and the small-signal noise at the dc operating point of that
+# sweep:
 #
 #   F_tn = 1 + (F_hbnoise - 1) * S_tn / S_hbnoise
 #
@@ -128,6 +131,18 @@ nf_q = np.asarray(lo['nf_dsb_quiescent_dB'])
 s_hb = np.asarray(lo['s_out_pumped_V2_per_Hz'])
 shooting = nf.get('shooting_check')
 nf_pn = np.asarray(shooting['nf_vs_plo_nf_dsb_pnoise_dB']) if shooting else None
+f_band = np.asarray(lo.get('f_band_Hz', []))
+if f_band.size < 2 or f_band[0] > (1 - BAND) * F_IF * 1.001 or f_band[-1] < (1 + BAND) * F_IF * 0.999:
+    raise RuntimeError(f'{NF_FILE} does not cover the band around {F_IF/1e9:g} GHz at each LO level. '
+                       'Rerun the NF testbench: make sim-xschem TB=sparx_powdet_sbd_tb_nf_vacask.')
+s_band = np.asarray(lo['s_out_pumped_band_V2_per_Hz'])      # one row per LO level
+
+
+def band_over_centre(bins, j):
+    """Mean of hbnoise over the Welch bins of the band against its value at F_IF, at LO level j."""
+    return float(np.mean(np.exp(np.interp(np.log(bins), np.log(f_band), np.log(s_band[j]))))) / s_hb[j]
+
+
 s_src = np.zeros_like(p_grid)
 path = os.path.join(SIM_DIR, HBNOISE_LO)
 if os.path.isfile(path):
@@ -137,7 +152,8 @@ if os.path.isfile(path):
         a = float(np.abs(sd[next(iter(sd))]))
         j = int(np.argmin(np.abs(p_grid / (a * a / (8 * RS)) - 1)))
         if SOURCE_VEC in h.names:
-            s_src[j] = float(np.real(h[gi, SOURCE_VEC])[0])
+            i = int(np.argmin(np.abs(np.real(h[gi, 'frequency']) - F_IF)))
+            s_src[j] = float(np.real(h[gi, SOURCE_VEC])[i])
 else:
     print(f'Note: {HBNOISE_LO} is missing, the source-resistor share is not subtracted. '
           'It is below 1e-4 of the output noise here.')
@@ -169,7 +185,8 @@ for lv in levels:
     det = x[0] * x[-1] ** 2 - x[-1] * x[0] ** 2
     a_lin = np.clip((S[0] * x[-1] ** 2 - S[-1] * x[0] ** 2) / det, 0, None)
     band = (f > (1 - BAND) * F_IF) & (f < (1 + BAND) * F_IF)
-    s_tn = max(float(np.mean(a_lin[band])) - s_src[j], 0.0)
+    k_band = band_over_centre(f[band], j)
+    s_tn = max(float(np.mean(a_lin[band])) / k_band - s_src[j], 0.0)
     # Normalised band power per rung. A linear ladder gives one value, the
     # spread includes the Welch scatter of about 9 % in this band.
     norm = [float(np.mean(S[i][band])) / x[i] for i in range(len(runs))]
@@ -178,20 +195,22 @@ for lv in levels:
                  'nf_dsb_hbnoise_dB': float(nf_hb[j]),
                  'nf_dsb_pnoise_dB': float(nf_pn[j]) if nf_pn is not None else float('nan'),
                  'nf_dsb_quiescent_dB': float(nf_q[j]),
-                 'tn_over_hbnoise': s_tn / s_hb[j], 'rung_spread': max(norm) / min(norm) - 1.0})
+                 'tn_over_hbnoise': s_tn / s_hb[j], 'band_over_centre_dB': float(db(k_band)),
+                 'rung_spread': max(norm) / min(norm) - 1.0})
 # Levels are appended to the netlist as they are added, not in power order.
 rows.sort(key=lambda r: r['p_lo_W'])
 
 print(f'Variant              : {VARIANT or "as fabricated"}')
 print(f'IF                    : {F_IF/1e9:g} GHz, linear term averaged over +-{100*BAND:.0f} %')
 print()
-print(f'{"P_LO":>8} {"TN":>7} {"hbnoise":>8} {"pnoise":>7} {"dc op.":>8} {"TN-hbn":>7} {"pn-hbn":>7} {"q-hbn":>7} {"rungs":>6}')
+print(f'{"P_LO":>8} {"TN":>7} {"hbnoise":>8} {"pnoise":>7} {"dc op.":>8} {"TN-hbn":>7} {"pn-hbn":>7} {"q-hbn":>7} {"band":>6} {"rungs":>6}')
 for r in rows:
     print(f'{db(r["p_lo_W"]/1e-3):6.1f}dBm {r["nf_dsb_transient_dB"]:7.2f} {r["nf_dsb_hbnoise_dB"]:8.2f} '
           f'{r["nf_dsb_pnoise_dB"]:7.2f} {r["nf_dsb_quiescent_dB"]:8.2f} '
           f'{r["nf_dsb_transient_dB"]-r["nf_dsb_hbnoise_dB"]:+7.2f} '
           f'{r["nf_dsb_pnoise_dB"]-r["nf_dsb_hbnoise_dB"]:+7.2f} '
-          f'{r["nf_dsb_quiescent_dB"]-r["nf_dsb_hbnoise_dB"]:+7.2f} {100*r["rung_spread"]:5.1f}%')
+          f'{r["nf_dsb_quiescent_dB"]-r["nf_dsb_hbnoise_dB"]:+7.2f} {r["band_over_centre_dB"]:+6.2f} '
+          f'{100*r["rung_spread"]:5.1f}%')
 d_tn = [r['nf_dsb_transient_dB'] - r['nf_dsb_hbnoise_dB'] for r in rows]
 print(f'\nTransient against hbnoise over the LO levels: {min(d_tn):+.2f} to {max(d_tn):+.2f} dB')
 if nf_pn is not None:

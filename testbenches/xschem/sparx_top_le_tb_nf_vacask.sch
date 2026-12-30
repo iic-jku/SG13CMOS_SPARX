@@ -96,6 +96,9 @@ control
   var ampl_lo=2.52
   var tper_lo=1/freq_lo
 
+  // gmin as in the detector NF bench: its default of 1e-12 reads 1 dB low.
+  options gmin=1e-15
+
   // No include of the .save file: its operating-point saves bind to op and
   // noise but not to hbac or hbnoise, which then write no rawfile. The default
   // save keeps n(instance) of every noisy instance for the contributor ranking.

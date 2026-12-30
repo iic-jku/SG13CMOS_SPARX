@@ -11,47 +11,51 @@
   "rows": [
     {
       "f_Hz": 500000000.0,
-      "asd_linear_V": 1.7624312386432137e-08,
-      "asd_ref_V": 1.8128946342033968e-08,
-      "asd_quiescent_V": 1.3600920118356734e-08,
-      "asd_top_rung_normalised_V": 1.8046636972426106e-08,
-      "nf_dsb_transient_dB": 47.242490558930825,
-      "nf_dsb_hbnoise_dB": 47.48758273173654,
-      "nf_dsb_quiescent_dB": 44.99162613932309,
-      "nf_dsb_pnoise_dB": 47.58211437109131
+      "asd_linear_V": 1.8384184089523266e-08,
+      "asd_ref_V": 2.1027703708487255e-08,
+      "asd_quiescent_V": 1.3673470618425723e-08,
+      "asd_top_rung_normalised_V": 1.872681653753981e-08,
+      "band_over_centre_dB": 0.4770550950962955,
+      "nf_dsb_transient_dB": 47.60913453141513,
+      "nf_dsb_hbnoise_dB": 48.77596760942015,
+      "nf_dsb_quiescent_dB": 45.037833903601246,
+      "nf_dsb_pnoise_dB": 48.77961599989174
     },
     {
       "f_Hz": 1000000000.0,
-      "asd_linear_V": 1.1727148784393313e-08,
-      "asd_ref_V": 1.074555038190215e-08,
-      "asd_quiescent_V": 7.970755857274625e-09,
-      "asd_top_rung_normalised_V": 1.1966987803554066e-08,
-      "nf_dsb_transient_dB": 45.43025068641442,
-      "nf_dsb_hbnoise_dB": 44.669420847242904,
-      "nf_dsb_quiescent_dB": 42.075180807129435,
-      "nf_dsb_pnoise_dB": 44.758867884562555
+      "asd_linear_V": 1.3381986419985214e-08,
+      "asd_ref_V": 1.2377422534046434e-08,
+      "asd_quiescent_V": 8.009480020112633e-09,
+      "asd_top_rung_normalised_V": 1.3636978774354871e-08,
+      "band_over_centre_dB": 0.4276476810389489,
+      "nf_dsb_transient_dB": 46.576815987578335,
+      "nf_dsb_hbnoise_dB": 45.8973869804565,
+      "nf_dsb_quiescent_dB": 42.11727086687465,
+      "nf_dsb_pnoise_dB": 45.900965444024415
     },
     {
       "f_Hz": 2000000000.0,
-      "asd_linear_V": 3.6724881012862566e-09,
-      "asd_ref_V": 3.3343895438104924e-09,
-      "asd_quiescent_V": 2.587326038180625e-09,
-      "asd_top_rung_normalised_V": 3.747601286404404e-09,
-      "nf_dsb_transient_dB": 43.03467174772143,
-      "nf_dsb_hbnoise_dB": 42.19096502123244,
-      "nf_dsb_quiescent_dB": 39.989562203387045,
-      "nf_dsb_pnoise_dB": 42.268732304549324
+      "asd_linear_V": 3.784356121441348e-09,
+      "asd_ref_V": 3.782243962594095e-09,
+      "asd_quiescent_V": 2.5978500546459833e-09,
+      "asd_top_rung_normalised_V": 3.85332957719154e-09,
+      "band_over_centre_dB": 0.7546992494185661,
+      "nf_dsb_transient_dB": 43.295305550404834,
+      "nf_dsb_hbnoise_dB": 43.285160997064736,
+      "nf_dsb_quiescent_dB": 40.024796628403934,
+      "nf_dsb_pnoise_dB": 43.28801294320522
     },
     {
       "f_Hz": 3000000000.0,
-      "asd_linear_V": 1.4289892063236616e-09,
-      "asd_ref_V": 1.397098554660034e-09,
-      "asd_quiescent_V": 1.1320473900870934e-09,
-      "asd_top_rung_normalised_V": 1.4619561681519566e-09,
-      "nf_dsb_transient_dB": 41.279226483161544,
-      "nf_dsb_hbnoise_dB": 41.05046725420257,
-      "nf_dsb_quiescent_dB": 39.23812742461996,
-      "nf_dsb_pnoise_dB": 41.11688695898968
+      "asd_linear_V": 1.485656567117046e-09,
+      "asd_ref_V": 1.5611585057234332e-09,
+      "asd_quiescent_V": 1.1359027856880698e-09,
+      "asd_top_rung_normalised_V": 1.506078641874366e-09,
+      "band_over_centre_dB": 0.5653147376412129,
+      "nf_dsb_transient_dB": 41.617021806226184,
+      "nf_dsb_hbnoise_dB": 42.00893583914019,
+      "nf_dsb_quiescent_dB": 39.26742654037228,
+      "nf_dsb_pnoise_dB": 42.01112829868614
     }
   ],
   "source": "sparx_powdet_sbd_tb_tn_vacask"

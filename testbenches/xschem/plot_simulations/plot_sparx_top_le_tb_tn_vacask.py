@@ -14,8 +14,9 @@
 #
 # from the two extreme rungs. The linear term a(f) must reproduce hbnoise of
 # the NF bench, whose rawfiles this script reads from the same directory. The
-# excess b(f) is the numerical artefact the detector bench documents, so the
-# ladder stays at noisescale 0.1 and below and the total is never quoted.
+# excess b(f) is the one the detector bench documents, from the PNP of the
+# diode model, so the ladder stays at noisescale 0.1 and below and the total is
+# never quoted.
 #
 # The noise figure follows from the linear term with the conversion of the NF
 # bench (its JSON), less the source resistor share of hbnoise, so the
@@ -182,6 +183,17 @@ print(f'Records              : {runs[0]["npts"]} points, fs = {runs[0]["fs"]:.3e
       f'{runs[0]["nseg"]} Welch segments, df = {f[1]:.3e} Hz')
 print('noisescale points    : ' + ', '.join(f'{r["ns"]:g}' for r in runs))
 print()
+
+
+def band_to_centre(o, f0):
+    """Value of hbnoise at f0 over its mean in the band of band_mean, as in the detector TN script."""
+    if ref_p[o] is None:
+        return 1.0
+    fr, sr = ref_p[o][:2]
+    ref = np.exp(np.interp(np.log(np.maximum(f, f[1])), np.log(fr), np.log(sr)))
+    return float(np.interp(f0, fr, sr)) / band_mean(ref, f0)
+
+
 print('Linear term of the ladder against hbnoise (LO on) and the noise at the dc operating point')
 print('(LO off) of the NF bench, output ASD ratios:')
 print(f'{"output":>7} ' + ' '.join(f'{f0/1e9:>5.1f} GHz hbn / dc' for f0 in REPORT_F))
@@ -189,10 +201,11 @@ rows = {o: [] for o in OUTS}
 for o in OUTS:
     line = f'{o:>7} '
     for f0 in REPORT_F:
-        lin = np.sqrt(band_mean(a_lin[o], f0))
+        k = band_to_centre(o, f0)
+        lin = np.sqrt(k * band_mean(a_lin[o], f0))
         r_p = np.sqrt(np.interp(f0, ref_p[o][0], ref_p[o][1])) if ref_p[o] else float('nan')
         r_q = np.sqrt(np.interp(f0, ref_q[o][0], ref_q[o][1])) if ref_q[o] else float('nan')
-        tot = np.sqrt(band_mean(runs[-1]['psd'][o], f0)) / runs[-1]['ns']
+        tot = np.sqrt(k * band_mean(runs[-1]['psd'][o], f0)) / runs[-1]['ns']
         rows[o].append({'f_Hz': f0, 'asd_linear_V': lin, 'asd_hbnoise_V': r_p, 'asd_quiescent_V': r_q,
                         'asd_top_rung_normalised_V': tot})
         line += f'   {lin/r_p:6.3f} / {lin/r_q:5.3f} '

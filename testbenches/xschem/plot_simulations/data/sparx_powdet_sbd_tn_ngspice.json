@@ -1,0 +1,67 @@
+{
+  "variant": "m1",
+  "noisescale": 0.1,
+  "seeds": 4,
+  "rows": [
+    {
+      "f_Hz": 500000000.0,
+      "nf_dsb_ngspice_dB": 48.46673471059823,
+      "nf_dsb_seeds_dB": [
+        48.43161196762501,
+        48.3729558775465,
+        48.57510106114287,
+        48.48472243024487
+      ],
+      "nf_dsb_hbnoise_dB": 48.77596760942015,
+      "nf_dsb_pnoise_dB": 48.77961599989174,
+      "nf_dsb_quiescent_dB": 45.037833903601246,
+      "nf_dsb_vacask_transient_dB": 47.60913453141513
+    },
+    {
+      "f_Hz": 1000000000.0,
+      "nf_dsb_ngspice_dB": 45.850053686271806,
+      "nf_dsb_seeds_dB": [
+        46.00309324384114,
+        46.37534194597687,
+        45.95553714984467,
+        44.94013597975531
+      ],
+      "nf_dsb_hbnoise_dB": 45.8973869804565,
+      "nf_dsb_pnoise_dB": 45.900965444024415,
+      "nf_dsb_quiescent_dB": 42.11727086687465,
+      "nf_dsb_vacask_transient_dB": 46.576815987578335
+    },
+    {
+      "f_Hz": 2000000000.0,
+      "nf_dsb_ngspice_dB": 43.18787143657923,
+      "nf_dsb_seeds_dB": [
+        42.947047251833546,
+        43.270854061719945,
+        43.708475155277824,
+        42.76536648548668
+      ],
+      "nf_dsb_hbnoise_dB": 43.285160997064736,
+      "nf_dsb_pnoise_dB": 43.28801294320522,
+      "nf_dsb_quiescent_dB": 40.024796628403934,
+      "nf_dsb_vacask_transient_dB": 43.295305550404834
+    },
+    {
+      "f_Hz": 3000000000.0,
+      "nf_dsb_ngspice_dB": 42.525838528410375,
+      "nf_dsb_seeds_dB": [
+        42.15078580523533,
+        42.37885384862278,
+        43.02017569752377,
+        42.50606342524746
+      ],
+      "nf_dsb_hbnoise_dB": 42.00893583914019,
+      "nf_dsb_pnoise_dB": 42.01112829868614,
+      "nf_dsb_quiescent_dB": 39.26742654037228,
+      "nf_dsb_vacask_transient_dB": 41.617021806226184
+    }
+  ],
+  "over_hbnoise_1_to_5_GHz_dB": 0.09812527507660479,
+  "over_hbnoise_std_err_dB": 0.1376878556487613,
+  "noisescale_linearity_dB": -0.006526582176640043,
+  "source": "sparx_powdet_sbd_tb_tn_ngspice"
+}

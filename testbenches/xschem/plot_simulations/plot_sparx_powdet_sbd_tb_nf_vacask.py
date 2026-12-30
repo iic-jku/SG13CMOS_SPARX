@@ -127,7 +127,7 @@ P_RF_REF = (3e-3) ** 2 / (8.0 * RS)
 # DC-coupled worst case, the second what an AC-coupled readout would see.
 VIDEO_BANDS = ((1e3, 5e9), (1e6, 5e9))
 # The IF at which the noise figure is reported against LO drive. Must be the
-# single value of the powdet_nf_hbac_lo and powdet_nf_hbnoise_lo sweeps.
+# single value of the powdet_nf_hbac_lo sweep and one of powdet_nf_hbnoise_lo.
 F_IF_LO = 2e9
 N_CONTRIB = 4
 REPORT_F = (1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 5e8, 1e9, 2e9, 5e9)
@@ -315,11 +315,14 @@ def sweep_points(raw_name, value):
 
 
 def lo_noise_point(h, gi):
-    """(S_int, S_pnp, gain) at one LO amplitude of an hbnoise or pnoise sweep."""
-    s_src = float(np.real(h[gi, src_vec])[0]) if src_vec in h.names else 0.0
-    return (float(np.real(h[gi, 'onoise'])[0]) - s_src,
-            float(sum(np.real(h[gi, n])[0] for n in h.names if PNP_PATTERN.match(n))),
-            float(np.real(h[gi, 'gain'])[0]))
+    """(S_int, S_pnp, gain) at F_IF_LO and (f, S_int) over the band, for one LO amplitude."""
+    f = np.real(h[gi, 'frequency'])
+    i = nearest(f, F_IF_LO)
+    if abs(f[i] / F_IF_LO - 1.0) > 1e-6:
+        raise RuntimeError(f'{HBNOISE_LO} has no point at {F_IF_LO/1e9:g} GHz')
+    s = np.real(h[gi, 'onoise']) - (np.real(h[gi, src_vec]) if src_vec in h.names else 0.0)
+    return (float(s[i]), float(sum(np.real(h[gi, n])[i] for n in h.names if PNP_PATTERN.match(n))),
+            float(np.real(h[gi, 'gain'])[i]), (f.tolist(), s.tolist()))
 
 
 name_lo = next(n for n in rawread(os.path.join(SIM_DIR, HBAC_LO)).get().names if n.startswith('out;'))
@@ -588,6 +591,8 @@ with open(out_file, 'w') as f:
         'g_lsb_V2_per_W': g_l.tolist(),
         'nf_vs_plo': {'p_lo_W': plo_grid.tolist(),
                       's_out_pumped_V2_per_Hz': s_lo_int.tolist(),
+                      'f_band_Hz': s_lo[0][3][0],
+                      's_out_pumped_band_V2_per_Hz': [v[3][1] for v in s_lo],
                       'nf_dsb_dB': nf_vs_plo.tolist(),
                       'nf_dsb_no_pnp_dB': nf_vs_plo_nopnp.tolist(),
                       'nf_dsb_quiescent_dB': nf_vs_plo_q.tolist(),

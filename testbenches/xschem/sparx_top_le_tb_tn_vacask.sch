@@ -84,16 +84,18 @@ control
   // term linear in noisescale^2, which must reproduce hbnoise of the NF bench,
   // and the excess. The I and Q outputs are formed from out1..out4 there.
   //
-  // The four settings of the detector TN bench are not optional here either:
+  // The five settings of the detector TN bench are not optional here either:
   // noisemode=\\"sde\\", rsw on every sp_diode model card, tran_noiselte far
-  // above 1, and no noise analysis in this deck. step stays at 0.1p: a first
-  // step of about 6 fs or less aborts on the fitted core.
+  // above 1, tran_itl=50, and no noise analysis in this deck. The tolerances are
+  // tightened for the same reason as there. step stays at 0.1p: a first step of
+  // about 6 fs or less aborts on the fitted core.
   var freq_lo=159G
   var freq_rf=161G
   var ampl_lo=2.52
   var ampl_rf=0
   options strictsave=1
   options tran_noiselte=1e6
+  options gmin=1e-15 tran_itl=50 reltol=1e-4 vntol=1e-9 abstol=1e-15
   save v(out1) v(out2) v(out3) v(out4)
 
   analysis op1 op

@@ -14,6 +14,7 @@ const figures = [
   "sparx_powdet_sbd_pss_sweep.png",
   "sparx_powdet_sbd_nf.png",
   "sparx_powdet_sbd_nf_lo_compare.png",
+  "sparx_powdet_sbd_tn_ngspice.png",
   "sparx_top_le_rx_m1_pex.png",
   "sparx_top_le_nf_m1_pex.png",
 ];

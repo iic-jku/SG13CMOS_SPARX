@@ -65,7 +65,7 @@ control
   // The plot script splits the output PSD into a term linear in noisescale^2,
   // which must reproduce hbnoise from the NF bench, and whatever is left.
   //
-  // Four settings are not optional, each found by bisecting an aborting run:
+  // Five settings are not optional, each found by bisecting an aborting run:
   //  1. noisemode=\\"sde\\". The default \\"zoh\\" aborts with \\"Timestep too small\\"
   //     on any PSP103 device.
   //  2. rsw on every sp_diode model card. Without it the sidewall flicker
@@ -76,6 +76,12 @@ control
   //     value where both run.
   //  4. No noise analysis in this deck. It aborts the transient in either
   //     order. The references live in the NF bench.
+  //  5. tran_itl=50. The gmin of the NF bench leaves the pA nodes of the diode
+  //     PCell stiffer, and the default of 10 Newton iterations per step then
+  //     aborts with \\"Timestep too small\\".
+  // The tightened reltol, vntol and abstol are for accuracy: the residue of the
+  // Newton iteration is a noise floor that does not scale with noisescale. The
+  // default tolerances raise the smallest rung by 5 dB at +0.3 dBm of LO.
   //
   // maxstep resolves the 159 GHz LO. With ampl_lo=0 the ladder runs unpumped
   // and the plot script checks it against the quiescent noise analysis instead,
@@ -87,6 +93,7 @@ control
   save v(\\"out\\")
   options strictsave=1
   options tran_noiselte=1e6
+  options gmin=1e-15 tran_itl=50 reltol=1e-4 vntol=1e-9 abstol=1e-15
 
   analysis sparx_powdet_sbd_tb_tn_vacask op
 
