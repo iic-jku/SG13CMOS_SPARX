@@ -12,7 +12,7 @@
 Institute for Integrated Circuits and Quantum Computing, Johannes Kepler University (JKU), Linz, Austria
 
 > [!IMPORTANT]
-> This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2026.12` or later.
+> This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2027.01` or later.
 
 > [!TIP]
 > This repository is based on the [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template) template repository and has been extended with electromagnetic (EM) simulations using the tool AWS Palace. For a better understanding of the folder structure, how to use the Makefiles, and how to implement your own designs, it is recommended to go through this [tutorial](https://iic-jku.github.io/ihp-sg13g2-ams-chip-template/index.html).
@@ -58,7 +58,7 @@ The full documentation of SPARX is available [here](https://iic-jku.github.io/SG
 
 ## Overview
 
-The complete layout is generated in Python using self-made RF devices as a GDSFactory IHP PDK add-on. S-parameter simulation of the passive RF structures (BPF, WPD, and BLC) is performed with AWS Palace. The de-embedded EM results are then fitted to passivity-enforced lumped element models with [snp2le](https://github.com/iic-jku/snp2le), in both SPICE and Spectre dialects, and resimulated in Xschem testbenches with ngspice and VACASK. The six-port core is verified in two ways: as a single fitted model of the full-core EM simulation and as a composition of the individual BPF, WPD, and BLC models. With KLayout, Magic, and Netgen, a complete DRC, LVS, and PEX verification flow is implemented, and gdscheck adds a third DRC engine. The SBD-based power detector is designed in Xschem and simulated with ngspice and VACASK. This repository is controlled by a Makefile. Just clone it and run `make all` to build the six-port receiver at 160 GHz, verify it, run the EM simulations, extract the lumped element models, and simulate all testbenches. To generate a frequency-scalable layout at a different target frequency, for example 77 GHz, run `make build-layout FREQ=77`. A [regression](#regression) on every push to `main` exercises the complete tool flow in GitHub Actions inside the IIC-OSIC-TOOLS container. The following video demonstrates the generation of six-port receivers from 60 GHz to 300 GHz in under one minute.
+The complete layout is generated in Python using self-made RF devices as a GDSFactory IHP PDK add-on. S-parameter simulation of the passive RF structures (BPF, WPD, and BLC) is performed with AWS Palace and cross-checked with the method-of-moments solver mom25d. The de-embedded EM results are then fitted to passivity-enforced lumped element models with [snp2le](https://github.com/iic-jku/snp2le), in both SPICE and Spectre dialects, and resimulated in Xschem testbenches with ngspice and VACASK. The six-port core is verified in two ways: as a single fitted model of the full-core EM simulation and as a composition of the individual BPF, WPD, and BLC models. With KLayout, Magic, and Netgen, a complete DRC, LVS, and PEX verification flow is implemented, and gdscheck adds a third DRC engine. The SBD-based power detector is designed in Xschem and simulated with ngspice and VACASK. This repository is controlled by a Makefile. Just clone it and run `make all` to build the six-port receiver at 160 GHz, verify it, run the EM simulations, extract the lumped element models, and simulate all testbenches. To generate a frequency-scalable layout at a different target frequency, for example 77 GHz, run `make build-layout FREQ=77`. A [regression](#regression) on every push to `main` exercises the complete tool flow in GitHub Actions inside the IIC-OSIC-TOOLS container. The following video demonstrates the generation of six-port receivers from 60 GHz to 300 GHz in under one minute.
 
 **Index Terms:** Branch-line coupler, frequency-scalable layout, GDSFactory, hairpin coupled-line bandpass filter, IHP Open-PDK, mm-wave, open-source EDA, power detector, programmatic layout, Schottky barrier diode, six-port receiver, Wilkinson power divider.
 
@@ -268,6 +268,7 @@ An overview of the open-source design flow for SPARX is shown below. The flow co
 │  │  ├─ 📁 sparx_powdet_sbd.klayout.drc/
 │  │  └─ 📁 sparx_powdet_sbd.magic.drc/
 │  ├─ 📁 em/
+│  │  ├─ 📁 comparison/
 │  │  ├─ 📁 layout/
 │  │  ├─ 📁 metal_model/
 │  │  ├─ 📁 palace_model/
@@ -373,7 +374,7 @@ At the top level, `make all` runs five stages in this order:
 
 1. **Layout**: `build-top` installs the GDSFactory PDK add-on (`build-pdk`), generates the 160 GHz layout together with the EM structures in `verification/em/layout/` (`build-layout`), records the image, the PDK, the add-on and the git commit of the build in `verification/reports/manifest.txt` (`manifest`), and renders the top-level GDS (`render-gds`).
 2. **Verification**: `klayout-verify` runs DRC, LVS and PEX of the SBD power detector `sparx_powdet_sbd`, `gdscheck-drc` its gdscheck DRC, and `magic-verify` its Magic DRC, LVS and PEX. Then `klayout-drc`, `gdscheck-drc` (both `DRC_LEVEL=macro`) and `magic-drc` check the top cell of the design frequency, `sparx160_top` by default and `sparx<FREQ>_top` with `FREQ=<GHz>`, and `klayout-lvs` and `magic-lvs` compare it against `sparx_top_lvs.sch` (see [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs)).
-3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`.
+3. **EM simulation**: AWS Palace solves the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`), and `copy-sparam` copies the raw and de-embedded Touchstone files of each run to `verification/em/s-parameter/`. After the fits of stage 4, `em-verify` solves the same three structures and the six-port core with mom25d and compares them with the Palace results.
 4. **LE models**: `snp2le` fits the raw Touchstone file of each block to a SPICE and a Spectre lumped element netlist, with the fit orders 17 (BPF), 10 (WPD) and 8 (BLC).
 5. **Circuit simulation**: `sim-all` runs 22 of the 25 testbenches, all except the three transients of the passive LE models. With the power-detector design variants (`sim-powdet-variants`) and the post-layout runs of the receiver benches, these are 31 simulations.
 
@@ -382,7 +383,7 @@ The simulations run last, so the block benches and the composed-core benches use
 The dashed boxes are the full six-port core: its EM solve (`sim-sparx-core-em`) and its fit with `ORDER=24` and the core's thermal noise (`LE_NOISE=thermal`). `make all` runs them only with `WITH_CORE=1`, because the seven-port EM solve takes about 20 times the core-hours of the three blocks, and the committed run needed 119 GB of memory on 128 MPI ranks. It runs them through `make sparx-core` as one step after the block fits. That step also copies the core's Touchstone files and runs the two `sparx_core_le_tb_acsp_*` benches of the new fit, which `sim-all` then repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit, `netlist/spice/sparx_core_le.spice` and `netlist/spectre/sparx_core_le.inc`, in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches.
 
 > [!IMPORTANT]
-> After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`. Otherwise the full-core benches (`sparx_core_le_tb_acsp_*`, `sparx_top_le_tb_*`) keep simulating the core fit of the old layout, and nothing warns about it.
+> After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`. Otherwise the full-core benches (`sparx_core_le_tb_acsp_*`, `sparx_top_le_tb_*`) keep simulating the core fit of the old layout. `em-verify` stops `make all` before these benches when the core of the new layout differs from the Palace result by more than `EM_TOL`, a smaller change goes unnoticed.
 
 `make regression` runs a short subset of these stages as a tool and flow smoke test, see [Regression](#regression).
 
@@ -776,9 +777,9 @@ The following parameters are shared by all EM simulation targets:
 - `SIGNAL_CROSS_SECTION` sets the signal metal layer of the ports (default: `TM2`).
 - `GROUND_CROSS_SECTION` sets the ground metal layer of the ports (default: `M5`).
 - `Z0` sets the reference impedance of the ports in Ohms (default: `50`).
-- `NP` sets the number of processors used by Palace (default: `4`).
+- `NP` sets the number of processors, the MPI processes of Palace and the threads of mom25d (default: `4`).
 
-`FREQ` is the only one that `build-layout` also takes as an argument. The other three are the port settings that the targets pass to `palace_sim.py`; they are not derived from the layout, so they must match `signal_cross_section`, `ground_cross_section`, and `Z0` in `scripts/six_port_gen.py`. Everything else about the structures (substrate permittivity, filter type, order, bandwidth, ripple, divider shape) is hardcoded in `scripts/six_port_gen.py`: change it there, rerun `build-layout`, and rerun the EM target.
+`FREQ` is the only one that `build-layout` also takes as an argument. `SIGNAL_CROSS_SECTION`, `GROUND_CROSS_SECTION` and `Z0` are the port settings that the targets pass to `palace_sim.py` and `mom25d_sim.py`. They are not derived from the layout, so they must match `signal_cross_section`, `ground_cross_section`, and `Z0` in `scripts/six_port_gen.py`. Everything else about the structures (substrate permittivity, filter type, order, bandwidth, ripple, divider shape) is hardcoded in `scripts/six_port_gen.py`: change it there, rerun `build-layout`, and rerun the EM target.
 
 The process stackup that turns the GDS into a 3D model (materials, dielectric stack, GDS layer to z-range map) comes from the PDK, at `$PDK_ROOT/$PDK/libs.tech/palace/XML_stackup/legacy/` (`workflow/` in PDKs that pin a gds2palace from before 2026-09-26, and the drivers look in both). It is not vendored here. The `gds2palace` package that reads it is a separate pip install in IIC-OSIC-TOOLS with its own version, so both drivers print the stackup path, the PDK commit and the `gds2palace` version at startup. Both simulation targets default to `SG13G2_nosub.xml`, because the solid Metal5 plane under the TopMetal2 traces shields the silicon, so leaving the substrate out of the model costs almost nothing in accuracy and saves a lot of mesh. Pass `--stackup <name-or-path>` to use a different one. `verification/em/stackups/` holds the [documentation](verification/em/stackups/README.md): what each stackup is, where to find it, the XML format including the schemaVersion 3.0 and 3.1 additions, and how to check the reader version before using a 3.x file.
 
@@ -823,6 +824,34 @@ make build-layout FREQ=77 && make sim-sparx-core-em FREQ=77
 
 > [!NOTE]
 > The seven-port full-core EM simulation has a very long runtime, so `make all` runs it only with `WITH_CORE=1`. See the `sparx-core` target below for the complete core EM flow.
+
+### EM Cross-Check With mom25d
+
+Solves the same structures a second time with [mom25d](https://github.com/erdarnel/mom25d), a method-of-moments (MoM) solver, and compares the S-parameters with those of Palace. The two solvers share the GDS, the port markers, the PDK stackup and the frequency sweep, but nothing of the numerical method: Palace meshes the volume, mom25d only the metal. An error in the setup or in the version of one of them shows up as a difference.
+
+It is a cross-check only. The snp2le fits, and with them every testbench, use the Palace results.
+
+```sh
+make sim-wpd-mom                          # sim-blc-mom, sim-bpf-mom and sim-sparx-core-mom likewise
+make compare-em SPARAM=sparx160_wpd
+make em-verify                            # all four solves, each with its comparison
+```
+
+- The `sim-*-mom` targets take the parameters of the EM targets above and write `verification/em/s-parameter/sparx<FREQ>_<structure>_mom.sNp`. They abort without a file if the solver estimates its error at more than 0.001. They need `build-layout`, but no Palace run.
+- `compare-em` prints the S-parameters of both solvers at `FREQ` and the largest |ΔS|, the magnitude of the complex difference, and draws both results to `verification/em/comparison/<SPARAM>.png`. It fails if |ΔS| exceeds `EM_TOL` (default: `0.08`) between 0.875 and 1.125 times `FREQ`, 140 to 180 GHz at 160 GHz. It reads the raw Palace files, as the fits do.
+- `em-verify` leaves out the comparison of the core if `verification/em/s-parameter/` holds no Palace result of it, which is the case at every frequency for which `sparx-core` has not run. It solves the core all the same, which takes more memory at lower frequencies: 4 GB at 160 GHz, 6.4 GB at 80 GHz and more than 8 GB at 60 GHz.
+
+| Structure | mom25d, 4 threads | Palace | Largest \|ΔS\|, 140 to 180 GHz |
+| --- | ---: | ---: | ---: |
+| BPF | 10 s | 20 min on 12 ranks | 0.042 |
+| WPD | 1 s | 0.9 min on 12 ranks | 0.043 |
+| BLC | 2 s | 21 min on 12 ranks | 0.018 |
+| Core | 1.1 min, 4 GB | 87 min on 128 ranks, 119 GB | 0.043 |
+
+[`verification/em/comparison/`](verification/em/comparison/README.md) records how the mesh of mom25d was chosen, what the limit catches, and what the comparison does not show.
+
+> [!NOTE]
+> The targets need `mom25d.skeleton`, the chip solver of mom25d, and numba, which are part of IIC-OSIC-TOOLS from `2027.01` on. The first solve in a new container compiles the solver, which takes a few minutes.
 
 ### View EM Simulation Results
 
@@ -953,7 +982,7 @@ The following testbenches are simulated:
 
 ### Build, Simulate, and Verify All
 
-Runs the complete design flow end to end, in the five stages described in [Makefile Structure](#makefile-structure): the layout (`build-top`), the verification of the power detector (`klayout-verify`, `gdscheck-drc`, `magic-verify`), the KLayout, gdscheck and Magic DRC of the top cell (`klayout-drc`, `gdscheck-drc`, `magic-drc`) and its LVS with KLayout and with Magic + Netgen (`klayout-lvs`, `magic-lvs`), the EM simulation of the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`) with the copy of their S-parameters (`copy-sparam`), the LE models fitted with `snp2le`, and the circuit simulation of 22 of the 25 Xschem testbenches (`sim-all`). A violation in the DRC or a mismatch in the LVS stops the flow, see [Design Rule Check (DRC)](#design-rule-check-drc) and [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs). `WITH_CORE=1` adds the six-port core EM flow (`sparx-core`, the dashed boxes in the figure) before `sim-all`. The default `WITH_CORE=0` reuses the committed full-core fit.
+Runs the complete design flow end to end, in the five stages described in [Makefile Structure](#makefile-structure): the layout (`build-top`), the verification of the power detector (`klayout-verify`, `gdscheck-drc`, `magic-verify`), the KLayout, gdscheck and Magic DRC of the top cell (`klayout-drc`, `gdscheck-drc`, `magic-drc`) and its LVS with KLayout and with Magic + Netgen (`klayout-lvs`, `magic-lvs`), the EM simulation of the BPF, WPD and BLC (`sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`) with the copy of their S-parameters (`copy-sparam`), the LE models fitted with `snp2le`, the cross-check of the EM results with mom25d (`em-verify`), and the circuit simulation of 22 of the 25 Xschem testbenches (`sim-all`). A violation in the DRC or a mismatch in the LVS stops the flow, see [Design Rule Check (DRC)](#design-rule-check-drc) and [Layout Versus Schematic (LVS)](#layout-versus-schematic-lvs). `WITH_CORE=1` adds the six-port core EM flow (`sparx-core`, the dashed boxes in the figure) before `sim-all`. The default `WITH_CORE=0` reuses the committed full-core fit.
 
 ```sh
 make all
@@ -961,7 +990,7 @@ make all WITH_CORE=1
 ```
 
 > [!NOTE]
-> This target runs the full-wave EM simulations and therefore has a long runtime. `WITH_CORE=1` adds the seven-port core solve, about 20 times the EM cost of the three blocks. The snp2le conversions read the raw Touchstone files in `verification/em/s-parameter/`, which are copied there from the Palace output by `copy-sparam`.
+> This target runs the full-wave EM simulations and therefore has a long runtime. `WITH_CORE=1` adds the seven-port core solve, about 20 times the EM cost of the three blocks. The snp2le conversions read the raw Touchstone files in `verification/em/s-parameter/`, which are copied there from the Palace output by `copy-sparam`. Every `make all` solves the core with mom25d (`em-verify`) and compares it with the Palace result in `verification/em/s-parameter/`, so it stops before the testbenches if that result belongs to another layout. Raise `EM_TOL` to go on with the old core.
 
 ### Release
 
@@ -1001,7 +1030,7 @@ make regression
 
 The default `regression` is run manually and as part of the IIC-OSIC-TOOLS release regression tests ([`_tests/22`](https://github.com/iic-jku/IIC-OSIC-TOOLS/tree/next_release/_tests/22)), which validate each IIC-OSIC-TOOLS release against real designs.
 
-By default (`FULL_REGRESSION=0`), `regression` reuses the committed WPD Palace results and does not re-run the slow full-wave EM solve. The `regression-full` target is the full variant: it runs everything `regression` does **plus** the KLayout LVS of the top cell (`klayout-lvs`) and the WPD AWS Palace EM solve (`sim-wpd-em`), so the copy, snp2le, and Xschem steps run on freshly generated EM data. Internally, `regression-full` just calls `regression` with `FULL_REGRESSION=1`, so `make regression-full` and `make regression FULL_REGRESSION=1` are equivalent.
+By default (`FULL_REGRESSION=0`), `regression` reuses the committed WPD Palace results and does not re-run the slow full-wave EM solve. The `regression-full` target is the full variant: it runs everything `regression` does **plus** the KLayout LVS of the top cell (`klayout-lvs`), the WPD AWS Palace EM solve (`sim-wpd-em`) and the EM cross-check of all four structures with mom25d (`em-verify`), so the copy, snp2le, and Xschem steps run on freshly generated EM data. Internally, `regression-full` just calls `regression` with `FULL_REGRESSION=1`, so `make regression-full` and `make regression FULL_REGRESSION=1` are equivalent.
 
 ```sh
 make regression-full
@@ -1015,6 +1044,7 @@ To keep the runtime low while still covering most of the toolchain, the regressi
 - The six-port top cell `sparx160_top` gets the gdscheck DRC at `macro` level (suite `core`), which takes under a minute, so a PDK or tool update that breaks the layout or a rule deck fails the regression. Its KLayout DRC took 11 minutes on the `2026.12` image, which would double the run time of `regression`, so only `make all` runs it.
 - The top cell gets LVS against `sparx_top_lvs.sch`. Magic + Netgen LVS takes seconds and runs in every `regression`. KLayout LVS takes 6 to 30 minutes (depending on the load of the host) and 5 GB of memory, so only `regression-full` runs it.
 - The full-wave EM solve is not re-run by the default `regression`. The AWS Palace EM simulation of the Wilkinson power divider (WPD) is the slowest step, so `regression` reuses the committed WPD Palace results and only exercises the downstream flow: S-parameter copy and lumped-element conversion (SPICE and Spectre). Use `regression-full` (or `make sim-wpd-em`) to regenerate the EM results.
+- `regression-full` solves the WPD, BPF, BLC and the six-port core with mom25d. It compares the WPD with the Palace solve of the same run and the other three with the committed Palace results, which also shows whether `build-layout` still writes the structures these results belong to.
 - Only three testbenches are simulated: the AC S-parameter benches of the Wilkinson power divider in ngspice and VACASK, and the ngspice S-parameter bench of the power detector, whose input impedance at `rfin` is checked against the committed VACASK PSS result.
 - The layout is generated at a single frequency (160 GHz). No frequency sweep is run.
 
@@ -1033,6 +1063,7 @@ The following tools and flows are checked:
 | Xschem netlisting, Magic + Netgen LVS of the top cell with `lvsres` | `magic-lvs` (`CELL=sparx160_top`) |
 | Xschem netlisting, KLayout LVS of the top cell with `lvsres` | `klayout-lvs` (`CELL=sparx160_top`, `regression-full` only) |
 | GDSFactory + gds2palace meshing + AWS Palace EM solve | `sim-wpd-em` (`regression-full` only) |
+| mom25d EM solve of the BPF, WPD, BLC and six-port core, compared with Palace | `em-verify` (`regression-full` only) |
 | S-parameter result copy (raw + de-embedded) | `copy-sparam SPARAM=sparx160_wpd` |
 | snp2le (raw S-parameter to lumped element, SPICE + Spectre) | `snp2le SNP=.../sparx160_wpd.s3p ...` |
 | Xschem netlisting + ngspice | `sim-xschem TB=sparx_wpd_le_tb_acsp_ngspice` |
@@ -1046,7 +1077,7 @@ The following tools and flows are checked:
 
 - `build/` (the GDSFactory scratch folder of `build-layout`)
 - `layout/` (the six-port layouts of every frequency and the power detector)
-- `verification/em/layout/`, `verification/em/palace_model/` and `verification/em/s-parameter/` (the EM structures, the Palace meshes and results, and the copied Touchstone files)
+- `verification/em/layout/`, `verification/em/palace_model/` and `verification/em/s-parameter/` (the EM structures, the Palace meshes and results, and the Touchstone files of both solvers), and the figures in `verification/em/comparison/`
 - `netlist/` (the schematic, layout and PEX netlists of the power detector, and the SPICE and Spectre lumped element netlists)
 - `render/img/` (the chip renders)
 - `verification/drc/`, `verification/lvs/` and `verification/reports/` (the DRC and LVS reports and the build manifest)

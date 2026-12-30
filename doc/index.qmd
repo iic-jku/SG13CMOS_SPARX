@@ -35,7 +35,7 @@ format:
 ---
 
 ::: {.callout-important}
-This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2026.12` or later. All commands below run inside the container, from the repository root. `2026.10` is the first image with the VACASK and snp2le that the noise benches and the thermal-noise fit need, see @sec-requirements.
+This repository requires the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container with tag `2027.01` or later. All commands below run inside the container, from the repository root. `2026.10` is the first image with the VACASK and snp2le that the noise benches and the thermal-noise fit need, see @sec-requirements.
 :::
 
 ::: {.callout-note}
@@ -53,7 +53,7 @@ The name carries a second meaning: *SPARX* sounds like *spark*, which is *Funken
 The project has three parts:
 
 - **A chip.** A passive six-port core of one hairpin coupled-line bandpass filter (BPF), one Wilkinson power divider (WPD) and three branch-line couplers (BLC), built as embedded microstrip on TopMetal2 over a Metal5 ground plane, followed by four Schottky barrier diode (SBD) power detectors. It uses CMOS devices only, so it needs no heterojunction bipolar transistor (HBT) as earlier mm-wave six-ports did [@Laemmle_2013; @Voelkel_2018].
-- **A flow.** Layout generation with [GDSFactory](https://gdsfactory.github.io/gdsfactory) and a custom IHP Open-PDK add-on, DRC, LVS and PEX with KLayout, Magic and Netgen, a third DRC with gdscheck, EM simulation with AWS Palace, lumped-element (LE) models of the EM results with [snp2le](https://github.com/iic-jku/snp2le), and circuit simulation with ngspice and VACASK, all driven by one `Makefile` inside the IIC-OSIC-TOOLS container.
+- **A flow.** Layout generation with [GDSFactory](https://gdsfactory.github.io/gdsfactory) and a custom IHP Open-PDK add-on, DRC, LVS and PEX with KLayout, Magic and Netgen, a third DRC with gdscheck, EM simulation with AWS Palace, cross-checked with the method-of-moments solver mom25d, lumped-element (LE) models of the EM results with [snp2le](https://github.com/iic-jku/snp2le), and circuit simulation with ngspice and VACASK, all driven by one `Makefile` inside the IIC-OSIC-TOOLS container.
 - **A characterization.** The detector and the complete post-layout receiver are characterized in VACASK with harmonic balance (HB), periodic steady state (PSS) by shooting, their small-signal and noise extensions (HBAC, HBNOISE, PAC, PNOISE), and transient noise (TN). Except for HB, VACASK gained these analyses in 2026, after the tapeout.
 
 The video shows the generation of thirteen receivers from 60 GHz to 300 GHz in 20 GHz steps, which takes less than one minute.
@@ -133,13 +133,14 @@ Recommended reading on six-port receivers: the survey [@Koelpin_2010], the theor
 
 ## Requirements {#sec-requirements}
 
-Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container [@Pretl_2023; @Fath_2024], which ships the IHP Open-PDK [@Herman_2024], Xschem, ngspice, VACASK, KLayout, Magic, Netgen, gdscheck, kpex, GDSFactory, gds2palace, AWS Palace and snp2le. The repository follows the structure of the [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template), whose [tutorial](https://iic-jku.github.io/ihp-sg13g2-ams-chip-template/index.html) explains the folder layout and the Makefile conventions. SPARX extends it with the GDSFactory layout generator, the Palace EM flow, snp2le and the large-signal RF testbenches.
+Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container [@Pretl_2023; @Fath_2024], which ships the IHP Open-PDK [@Herman_2024], Xschem, ngspice, VACASK, KLayout, Magic, Netgen, gdscheck, kpex, GDSFactory, gds2palace, AWS Palace, mom25d and snp2le. The repository follows the structure of the [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template), whose [tutorial](https://iic-jku.github.io/ihp-sg13g2-ams-chip-template/index.html) explains the folder layout and the Makefile conventions. SPARX extends it with the GDSFactory layout generator, the Palace EM flow, snp2le and the large-signal RF testbenches.
 
 | Component | Version | Needed for |
 | :--- | :--- | :--- |
-| IIC-OSIC-TOOLS | `2026.12` or later | every target |
+| IIC-OSIC-TOOLS | `2027.01` or later | every target |
 | PDK | `ihp-sg13g2` (set by `.designinit`, or `sak-pdk ihp-sg13g2`) | every target except `help` and `clean` |
 | [IHP-GDSFactory-Addon](https://github.com/iic-jku/IHP-GDSFactory-Addon) | cloned and installed into `.venv/` by `make build-pdk` | layout generation and EM targets |
+| mom25d | `3785e95` (2026-12-30) or later with numba, for the chip solver `mom25d.skeleton` | `sim-*-mom` and `em-verify`, and with it `all` and `regression-full` |
 | VACASK | `1b48553` (2026-09-29) or later | the PSS bench of the detector and the NF benches of the detector and the receiver, which run `pss`, `pac` and `pnoise` |
 | snp2le | 0.2.2 or later | every `make snp2le` call, whose BPF and WPD fits come from the convex passive refit, and `LE_NOISE=thermal` of the full-core fit |
 | kpex, `sak-pex.sh` | kpex 0.10.0, `sak-pex.sh -k` (image `2026.11` or later) | `klayout-pex`, which runs the 2.5D engine |
@@ -175,7 +176,7 @@ make regression                                 # tool and flow smoke test
 make all                                        # the complete flow
 ```
 
-`make all` runs the Palace EM solves of the three blocks (@sec-em-cost) and 22 of the 25 testbenches, all except the three passive-model transients, several hours in total. The seven-port EM solve of the full core takes about 20 times the core-hours of the three blocks and runs only with `make sparx-core` or `make all WITH_CORE=1`. `make help` lists every target, and the repository [README](https://github.com/iic-jku/SG13CMOS_SPARX#makefile-targets) documents each of them with its parameters.
+`make all` runs the Palace EM solves of the three blocks (@sec-em-cost), the mom25d cross-check of the blocks and the core (@sec-em-mom), and 22 of the 25 testbenches, all except the three passive-model transients, several hours in total. The seven-port EM solve of the full core takes about 20 times the core-hours of the three blocks and runs only with `make sparx-core` or `make all WITH_CORE=1`. `make help` lists every target, and the repository [README](https://github.com/iic-jku/SG13CMOS_SPARX#makefile-targets) documents each of them with its parameters.
 
 ::: {.callout-warning}
 Most build outputs are committed: layouts, netlists, Palace results, Touchstone files, DRC and LVS reports, renders and simulation data. The targets overwrite them, and `make clean` deletes them, `layout/` included. Check `git status` after a run and `git restore` what you did not mean to change. `make release` defaults to `VERSION=2.0.0` and overwrites the committed release, so always pass a new `VERSION`.
@@ -192,7 +193,7 @@ Most build outputs are committed: layouts, netlists, Palace results, Touchstone 
 | `testbenches/xschem/` | 25 ngspice and VACASK testbenches, the `plot_simulations/` scripts with their `data/` and `figures/` |
 | `netlist/` | `schematic/`, `layout/` and `pex/` netlists of the detector, `spice/` and `spectre/` LE models from snp2le |
 | `verification/drc/`, `verification/lvs/`, `verification/reports/` | DRC and LVS run folders, the build manifest |
-| `verification/em/` | `layout/` (EM structures), `metal_model/` (surface versus volume metal, @sec-em-metal), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/`, `stackups/` |
+| `verification/em/` | `layout/` (EM structures), `comparison/` (Palace against mom25d, @sec-em-mom), `metal_model/` (surface versus volume metal, @sec-em-metal), `palace_model/` (Palace runs), `s-parameter/` (Touchstone files), `scripts/`, `stackups/` |
 | `render/`, `release/`, `doc/` | layout renders, published releases, this documentation |
 | `sscs-ose-code-a-chip/` | the Code-a-Chip notebook, see @sec-cac |
 | `measurements/` | lab measurement notes |
@@ -205,7 +206,7 @@ Every folder with schematics has its own `xschemrc`, and the Makefile targets pa
 
 ![Makefile-driven design flow for programmatic RF layout generation, verification and simulation inside the IIC-OSIC-TOOLS Docker image.](fig/design_flow/design_flow.svg){#fig-flow width=100%}
 
-@fig-flow shows the flow. Schematics are entered in Xschem and simulated with ngspice and VACASK [@Buermen_2026]. The layout comes from a Python generation script on GDSFactory [@Matres_2023] with the IHP add-on [@Kellerer_2026]. KLayout and Magic with Netgen check it with DRC, LVS and PEX, and the extracted netlist goes back into simulation. gds2palace [@Muehlhaus_2025] turns the EM structures of the same layout into AWS Palace [@Palace] models, and snp2le [@snp2le_2026] turns the resulting S-parameters into SPICE and Spectre netlists that the circuit simulators read. The PDK is global to the flow and drawn without arrows: Xschem and the simulators read its symbols and models, KLayout and Magic its rule decks, gds2palace its layer stack, and the add-on wraps its PCells.
+@fig-flow shows the flow. Schematics are entered in Xschem and simulated with ngspice and VACASK [@Buermen_2026]. The layout comes from a Python generation script on GDSFactory [@Matres_2023] with the IHP add-on [@Kellerer_2026]. KLayout and Magic with Netgen check it with DRC, LVS and PEX, and the extracted netlist goes back into simulation. gds2palace [@Muehlhaus_2025] turns the EM structures of the same layout into AWS Palace [@Palace] models, mom25d [@Darnel_2026] solves the same structures a second time as a cross-check, and snp2le [@snp2le_2026] turns the resulting S-parameters into SPICE and Spectre netlists that the circuit simulators read. The PDK is global to the flow and drawn without arrows: Xschem and the simulators read its symbols and models, KLayout and Magic its rule decks, gds2palace its layer stack, and the add-on wraps its PCells.
 
 Nothing in the flow is specific to a six-port. The structure parameters live in one Python file, every step is a Makefile target, and every result is a file in the repository. This also lets an LLM agent drive the flow: it changes a parameter, rebuilds, and reads back the DRC, LVS and S-parameter results, while the designer sets the specification, reviews and signs off.
 
@@ -219,6 +220,7 @@ Nothing in the flow is specific to a six-port. The structure parameters live in 
 | LVS | Xschem, KLayout, Magic, Netgen | `klayout-lvs`, `magic-lvs` | `verification/lvs/`, `netlist/schematic/`, `netlist/layout/` |
 | PEX | kpex, Magic | `klayout-pex`, `magic-pex` | `netlist/pex/` |
 | EM simulation | gds2palace, AWS Palace | `sim-bpf-em`, `sim-wpd-em`, `sim-blc-em`, `sim-sparx-core-em` | `palace_model/` in `verification/em/` |
+| EM cross-check | mom25d | `sim-bpf-mom`, `sim-wpd-mom`, `sim-blc-mom`, `sim-sparx-core-mom`, `compare-em`, `em-verify` | `s-parameter/` and `comparison/` in `verification/em/` |
 | S-parameter copy | | `copy-sparam` | `verification/em/s-parameter/` |
 | LE models | snp2le | `snp2le` | `netlist/spice/`, `netlist/spectre/` |
 | Circuit simulation | Xschem, ngspice, VACASK | `sim-xschem`, `sim-all`, `sim-powdet-variants` | `plot_simulations/` in `testbenches/xschem/` |
@@ -230,7 +232,7 @@ Nothing in the flow is specific to a six-port. The structure parameters live in 
 
 ![Makefile targets that `make all` runs in five stages. Each header names the folders its stage writes to, and the targets of a stage run from top to bottom. An indented target is called by the nearest target above it with less indent, a box marked ×N stands for N calls of the same target, and the second line of a box shows the parameters of the call. The dashed boxes run only with `WITH_CORE=1`.](fig/targets_overview/targets_overview.svg){#fig-targets width=100%}
 
-@fig-targets shows how the targets of @tbl-flow are chained. All of them live in the one top-level `Makefile`, and every arrow is a direct `$(MAKE)` call. `make all` runs the stages from left to right, so the testbenches simulate the LE models that the same run has just fitted. The two dashed boxes are the EM solve and the fit of the full core. `make all` runs them only with `WITH_CORE=1`, through `make sparx-core` after the block fits. That step also runs the two `sparx_core_le_tb_acsp_*` benches of the new fit, which `sim-all` repeats. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches. After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`, or those benches keep showing the core of the old layout. The top cell is drawn as `sparx*_top` because it follows the design frequency: `make all` checks `sparx160_top`, and `make all FREQ=<GHz>` the top cell of that frequency (@sec-scaling). The LVS box of the top cell runs `klayout-lvs` and `magic-lvs` against `sparx_top_lvs.sch` (@sec-verification). The figure leaves out the helper steps: `copy-sparam` after the EM runs, the schematic netlist export inside `klayout-lvs` and `magic-lvs`, and the `symbol-pex` call inside the two PEX targets.
+@fig-targets shows how the targets of @tbl-flow are chained. All of them live in the one top-level `Makefile`, and every arrow is a direct `$(MAKE)` call. `make all` runs the stages from left to right, so the testbenches simulate the LE models that the same run has just fitted. The two dashed boxes are the EM solve and the fit of the full core. `make all` runs them only with `WITH_CORE=1`, through `make sparx-core` after the block fits. That step also runs the two `sparx_core_le_tb_acsp_*` benches of the new fit, which `sim-all` repeats. `em-verify` runs after the fits as well, so that it compares the core that `sparx-core` may just have solved. With the default `WITH_CORE=0`, `make all` simulates the committed full-core fit in the `sparx_core_le_tb_acsp_*` and `sparx_top_le_tb_*` benches. After a change to a structure parameter in `scripts/six_port_gen.py`, run `make sparx-core` or `make all WITH_CORE=1`, or those benches keep showing the core of the old layout. `em-verify` stops `make all` before them when the new core differs from the Palace result by more than its limit. The top cell is drawn as `sparx*_top` because it follows the design frequency: `make all` checks `sparx160_top`, and `make all FREQ=<GHz>` the top cell of that frequency (@sec-scaling). The LVS box of the top cell runs `klayout-lvs` and `magic-lvs` against `sparx_top_lvs.sch` (@sec-verification). The figure leaves out the helper steps: `copy-sparam` after the EM runs, the schematic netlist export inside `klayout-lvs` and `magic-lvs`, and the `symbol-pex` call inside the two PEX targets.
 
 # Programmatic Layout Generation {#sec-layout}
 
@@ -596,6 +598,29 @@ gds2palace models a metal either as a hollow shell with a surface impedance on e
 
 The WPD was solved on 2026-12-23 with Palace v0.20 and gds2palace 0.15 of IIC-OSIC-TOOLS `2026.12`, the BLC, BPF and core in July and August 2026 with Palace v0.17 and an older gds2palace, so the WPD's wall time does not compare with theirs. The three blocks together cost about 8 core-hours, the full core about 190, so the full-core solve is about 20 times more expensive than the blocks. The adaptive frequency sweep keeps both affordable, since it solves the full model at a few frequencies only and fills in the rest from a reduced-order model. The committed runs use no adaptive mesh refinement, so they carry no mesh-convergence evidence beyond Palace's error indicator, see @sec-issues.
 
+## Cross-Check with mom25d {#sec-em-mom}
+
+`make em-verify` solves the three blocks and the core a second time with mom25d [@Darnel_2026], a method-of-moments solver, and compares the S-parameters with the raw Palace files. Both solvers read the same GDS, port markers, stackup and frequencies. Palace meshes the volume of a box around the structure, mom25d only the metal, so an error in the setup or in the version of one of them shows as a difference. The fits of @sec-snp2le use the Palace results only.
+
+```sh
+make sim-wpd-mom                         # likewise sim-blc-mom, sim-bpf-mom, sim-sparx-core-mom
+make compare-em SPARAM=sparx160_wpd      # table and figure, fails above EM_TOL
+make em-verify                           # all four solves, each with its comparison
+```
+
+| Structure | Unknowns | Frequencies solved | Wall time, 4 threads | $\lvert \Delta S \rvert$ |
+| :--- | ---: | ---: | ---: | ---: |
+| BPF | 7 867 | 15 of 101 | 10 s | 0.042 |
+| WPD | 2 326 | 12 of 101 | 1 s | 0.043 |
+| BLC | 4 015 | 9 of 101 | 2 s | 0.018 |
+| Core | 32 317 | 19 of 101 | 1.1 min | 0.043 |
+
+: mom25d against Palace. $\lvert \Delta S \rvert$ is the largest magnitude of the complex difference of an S-parameter from 140 GHz to 180 GHz. {#tbl-em-mom}
+
+![S-parameters of the 160 GHz BPF from Palace (solid) and mom25d (dashed), and the magnitude of their complex difference with the limit of `compare-em`.](fig/sim/sparx160_bpf.png){#fig-em-mom width=80%}
+
+`compare-em` fails above `EM_TOL=0.08`. A BPF scaled by 1 % already exceeds it, a core scaled by 2 % and a coupler scaled by 5 % do too, so a Palace result that belongs to an older layout is found unless the change is small. The comparison does not tell which solver is right, and it does not settle the metal loss of @sec-em-metal: on the BPF, another number of current sheets for the 3 $\mu$m TopMetal2 or a finer mesh moves $\lvert S_{21} \rvert$ of mom25d between -10.1 dB and -11.6 dB. [`verification/em/comparison/README.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/verification/em/comparison/README.md) records the settings and these runs.
+
 # Lumped-Element Models with snp2le {#sec-snp2le}
 
 ## Why
@@ -767,7 +792,7 @@ The noise-figure bench `sparx_top_le_tb_nf_vacask` evaluates the double-sideband
 
 # Regression and Continuous Integration {#sec-ci}
 
-`make regression` is the smoke test of the tools and the flow in the IIC-OSIC-TOOLS environment, not a design sign-off. It needs nothing but a plain container and runs `build-top` with the add-on install, `gdscheck-drc` of the top cell, `klayout-verify`, the gdscheck decks `cont` and `via1` and `magic-verify` of the detector, `magic-lvs` of the top cell, the S-parameter copy and both snp2le conversions of the WPD, one ngspice and one VACASK WPD bench, and the ngspice input match of the detector, checked against the committed VACASK result. It reuses the committed WPD Palace result. `make regression-full` adds `klayout-lvs` of the top cell and the WPD Palace solve.
+`make regression` is the smoke test of the tools and the flow in the IIC-OSIC-TOOLS environment, not a design sign-off. It needs nothing but a plain container and runs `build-top` with the add-on install, `gdscheck-drc` of the top cell, `klayout-verify`, the gdscheck decks `cont` and `via1` and `magic-verify` of the detector, `magic-lvs` of the top cell, the S-parameter copy and both snp2le conversions of the WPD, one ngspice and one VACASK WPD bench, and the ngspice input match of the detector, checked against the committed VACASK result. It reuses the committed WPD Palace result. `make regression-full` adds `klayout-lvs` of the top cell, the WPD Palace solve and `em-verify`.
 
 | Workflow | Trigger | What it runs |
 | :--- | :--- | :--- |
@@ -822,6 +847,7 @@ The repository keeps [`KNOWN_ISSUES.md`](https://github.com/iic-jku/SG13CMOS_SPA
 | [IHP-GDSFactory-Addon](https://github.com/iic-jku/IHP-GDSFactory-Addon) | GDSFactory PDK add-on with the RF devices |
 | [snp2le](https://github.com/iic-jku/snp2le) | S-parameter to lumped-element netlist converter |
 | [gds2palace](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2) | GDS to AWS Palace model conversion for the IHP Open-PDK |
+| [mom25d](https://github.com/erdarnel/mom25d) | method-of-moments solver, the cross-check of the Palace results |
 | [VACASK](https://codeberg.org/arpadbuermen/VACASK) | circuit simulator with HB, PSS and their small-signal and noise analyses |
 | [ihp-sg13g2-ams-chip-template](https://github.com/iic-jku/ihp-sg13g2-ams-chip-template) | the repository template and its tutorial |
 | [IHP Open-PDK](https://github.com/IHP-GmbH/IHP-Open-PDK) | the process design kit |

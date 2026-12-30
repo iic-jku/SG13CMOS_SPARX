@@ -61,7 +61,7 @@
         <mxCell id="verify_9" value="&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 11px;&quot;&gt;&lt;b&gt;klayout-lvs, magic-lvs&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 10px;&quot;&gt;CELL=sparx*_top&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
           <mxGeometry x="260" y="660" width="190" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="hdr_em" value="&lt;b style=&quot;font-size: 16px;&quot;&gt;3. EM SIMULATION&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px;font-family: Courier New;&quot;&gt;verification/em/palace_model/&lt;br&gt;verification/em/s-parameter/&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=3;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
+        <mxCell id="hdr_em" value="&lt;b style=&quot;font-size: 16px;&quot;&gt;3. EM SIMULATION&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px;font-family: Courier New;&quot;&gt;verification/em/&lt;br&gt;{palace_model,s-parameter,&lt;br&gt;comparison}/&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=3;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
           <mxGeometry x="480" y="160" width="210" height="86" as="geometry" />
         </mxCell>
         <mxCell id="em_0" value="&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 11px;&quot;&gt;&lt;b&gt;sim-bpf-em&lt;/b&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
@@ -78,6 +78,15 @@
         </mxCell>
         <mxCell id="em_3_tag" value="&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 10px;&quot;&gt;&lt;b&gt;WITH_CORE=1&lt;/b&gt;&lt;/font&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1;dashed=1;verticalAlign=middle;sketch=0;" parent="em_3" vertex="1">
           <mxGeometry x="0" y="30" width="84" height="16" as="geometry" />
+        </mxCell>
+        <mxCell id="em_v0" value="&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 11px;&quot;&gt;&lt;b&gt;em-verify&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 10px;&quot;&gt;(after stage 4)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
+          <mxGeometry x="490" y="417" width="190" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="em_v1" value="&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 11px;&quot;&gt;&lt;b&gt;sim-*-mom ×4&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 10px;&quot;&gt;bpf, wpd, blc, sparx-core&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
+          <mxGeometry x="514" y="462" width="166" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="em_v2" value="&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 11px;&quot;&gt;&lt;b&gt;compare-em ×4&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font face=&quot;Courier New&quot; style=&quot;font-size: 10px;&quot;&gt;SPARAM=sparx160_*&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
+          <mxGeometry x="514" y="507" width="166" height="40" as="geometry" />
         </mxCell>
         <mxCell id="hdr_le" value="&lt;b style=&quot;font-size: 16px;&quot;&gt;4. LE MODELS&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px;font-family: Courier New;&quot;&gt;netlist/{spice,spectre}/&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=3;fontStyle=0;verticalAlign=middle;sketch=0;" parent="1" vertex="1">
           <mxGeometry x="710" y="160" width="210" height="86" as="geometry" />
@@ -147,6 +156,12 @@
         </mxCell>
         <mxCell id="e_verify_4_verify_7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.0631579;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#82b366;strokeWidth=1;endArrow=classic;endFill=1;endSize=4;" parent="1" source="verify_4" target="verify_7" edge="1">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="272" y="581" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_em_v0_em_v1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.0631579;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#6c8ebf;strokeWidth=1;endArrow=classic;endFill=1;endSize=4;" parent="1" source="em_v0" target="em_v1" edge="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="502" y="482" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_em_v0_em_v2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.0631579;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#6c8ebf;strokeWidth=1;endArrow=classic;endFill=1;endSize=4;" parent="1" source="em_v0" target="em_v2" edge="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="502" y="527" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="e_sim_0_sim_1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.0631579;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#d6b656;strokeWidth=1;endArrow=classic;endFill=1;endSize=4;" parent="1" source="sim_0" target="sim_1" edge="1">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="962" y="311" /></Array></mxGeometry>
