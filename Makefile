@@ -127,7 +127,7 @@ FREQ ?= 160
 NO_FILL ?= 0
 NO_FILL_M5 ?= 0
 
-# Port settings for the EM simulation, passed to palace_sim.py.
+# Port settings for the EM simulation, passed to palace_sim.py and mom25d_sim.py.
 # These describe the structures as scripts/six_port_gen.py builds them and must
 # match signal_cross_section, ground_cross_section and Z0 there.
 # Override with: make sim-blc-em SIGNAL_CROSS_SECTION=<metal> GROUND_CROSS_SECTION=<metal> Z0=<Ohms>
@@ -135,9 +135,13 @@ SIGNAL_CROSS_SECTION ?= TM2
 GROUND_CROSS_SECTION ?= M5
 Z0 ?= 50
 
-# Palace number of processors for EM simulation
+# Number of processors for EM simulation: MPI processes of Palace, threads of mom25d
 # Override with: make sim-blc-em NP=<num_processors>
 NP ?= 4
+
+# Largest |dS| between mom25d and Palace that compare-em accepts from 0.875 to 1.125 times FREQ
+# Override with: make compare-em EM_TOL=<max_dS>
+EM_TOL ?= 0.08
 
 # Frequency sweep in GHz
 # Override with: make build-layout-sweep START_FREQ=<GHz> STOP_FREQ=<GHz> STEP_FREQ=<GHz>
@@ -164,7 +168,7 @@ LE_OUT ?= netlist/spice/sparx_bpf_le.spice
 # thermal noise, kT(I - S S^H) at the ports.
 LE_NOISE ?= noiseless
 
-# EM run name for the copy-sparam target (base name of the GDS/Touchstone files)
+# EM run name for the copy-sparam and compare-em targets (base name of the GDS/Touchstone files)
 # Override with: make copy-sparam SPARAM=<em_run_name>
 SPARAM ?= $(BLC_EM_NAME)
 
@@ -187,12 +191,13 @@ REPORT_DIR      		:= verification/reports
 EM_RPT_DIR      		:= verification/em
 EM_LAY_DIR      		:= verification/em/layout
 EM_SPARAM_DIR   		:= verification/em/s-parameter
+EM_COMPARE_DIR  		:= verification/em/comparison
 PALACE_SCRIPTS_DIR		:= $(PDK_ROOT)/$(PDK)/libs.tech/palace/scripts
 
 
 # Help Target
 help: ## Show this help message
-	@echo 'Usage: make <target> [CELL=<cellname>] [EXT_MODE=<1|2|3>] [CTHRESH=<fF>] [THRESHOLD=<mOhm>] [MINRES=<mOhm>] [MINDELAY=<ps>] [DRC_LEVEL=<precheck|macro|regular>] [GDSCHECK_SUITE=<suite>|GDSCHECK_DECKS=<decks>] [DRC_JOBS=<n>] [PEX_MERGED_PINS="<pin> ..."] [KPEX_REDUCE=<none|floating|ticer>] [PEX_SUB_NET=<net>] [EV_PRECISION=<digits>] [FREQ=<GHz>] [START_FREQ=<GHz>] [STOP_FREQ=<GHz>] [STEP_FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1] [TB=<testbenchname>] [VARIANT=<m16|m1_pex|m1_kpex>] [SCRIPT=<scriptname>] [WITH_CORE=0|1] [VERSION=<version>] [OPEN_ARGS=<options>] [ADDON_BRANCH=<branch>]'
+	@echo 'Usage: make <target> [CELL=<cellname>] [EXT_MODE=<1|2|3>] [CTHRESH=<fF>] [THRESHOLD=<mOhm>] [MINRES=<mOhm>] [MINDELAY=<ps>] [DRC_LEVEL=<precheck|macro|regular>] [GDSCHECK_SUITE=<suite>|GDSCHECK_DECKS=<decks>] [DRC_JOBS=<n>] [PEX_MERGED_PINS="<pin> ..."] [KPEX_REDUCE=<none|floating|ticer>] [PEX_SUB_NET=<net>] [EV_PRECISION=<digits>] [FREQ=<GHz>] [START_FREQ=<GHz>] [STOP_FREQ=<GHz>] [STEP_FREQ=<GHz>] [NO_FILL=0|1] [NO_FILL_M5=0|1] [TB=<testbenchname>] [VARIANT=<m16|m1_pex|m1_kpex>] [SCRIPT=<scriptname>] [WITH_CORE=0|1] [EM_TOL=<max_dS>] [VERSION=<version>] [OPEN_ARGS=<options>] [ADDON_BRANCH=<branch>]'
 	@echo ''
 	@echo 'Available targets:'
 	@grep -E '^[a-zA-Z0-9_.-]+:.*## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-20s %s\n", $$1, $$2}'
@@ -220,8 +225,9 @@ help: ## Show this help message
 	@echo 'snp2le: SNP=<file.sNp> ORDER=<N> LE_FORMAT=<spice|spectre> LE_OUT=<path>.'
 	@echo 'EM sim: solves the structures written by build-layout to $(EM_LAY_DIR), so run build-layout first.'
 	@echo 'EM sim: NP=<procs> Z0=<Ohms> SIGNAL_CROSS_SECTION=<metal> GROUND_CROSS_SECTION=<metal> are the port settings of the solve.'
-	@echo 'view-em-sim: FILE_NAME=<name_with_extension>. copy-sparam: SPARAM=<em_run_name>. release: VERSION=<version>.'
-	@echo 'regression is the fast tool/flow smoke test (committed EM result, gdscheck DRC and Magic LVS of the top cell). regression-full also runs the KLayout LVS of the top cell and the WPD AWS Palace EM solve.'
+	@echo 'EM_TOL defaults to $(EM_TOL). The largest |dS| between mom25d and Palace that compare-em accepts from 0.875 to 1.125 times FREQ.'
+	@echo 'view-em-sim: FILE_NAME=<name_with_extension>. copy-sparam, compare-em: SPARAM=<em_run_name>. release: VERSION=<version>.'
+	@echo 'regression is the fast tool/flow smoke test (committed EM result, gdscheck DRC and Magic LVS of the top cell). regression-full also runs the KLayout LVS of the top cell, the WPD AWS Palace EM solve and em-verify.'
 	@echo 'ADDON_BRANCH defaults to main. Selects the branch of the GDSFactory PDK add-on that build-pdk installs.'
 	@echo 'WITH_CORE defaults to 0. Set to 1 to run sparx-core (seven-port core EM, long runtime) inside all, before sim-all.'
 	@echo 'VERSION defaults to $(VERSION). Used by the release target.'
@@ -454,13 +460,17 @@ magic-verify: ## Verify CELL cell with Magic DRC, Netgen LVS and Magic PEX (usag
 # the EM runs consistent with the structures instantiated in the top-level layout.
 # The GDS file names encode only the design frequency, so the port settings of the
 # EM solve are passed to palace_sim.py explicitly.
-# $(1) = base name of the GDS in verification/em/layout (without the .gds suffix)
-# $(2) = simulation script in verification/em/scripts (default: palace_sim.py)
-define run-em-sim
+define require-em-gds
 	@test -f $(EM_LAY_DIR)/$(1).gds || { \
 		echo "ERROR: $(EM_LAY_DIR)/$(1).gds not found. Run 'make build-layout FREQ=$(FREQ)' first."; \
 		exit 1; \
 	}
+endef
+
+# $(1) = base name of the GDS in verification/em/layout (without the .gds suffix)
+# $(2) = simulation script in verification/em/scripts (default: palace_sim.py)
+define run-em-sim
+	$(require-em-gds)
 	. .venv/bin/activate && \
 		python3 $(EM_RPT_DIR)/scripts/$(if $(2),$(2),palace_sim.py) $(abspath $(EM_LAY_DIR)/$(1).gds) \
 			--f_center $(FREQ)e9 \
@@ -487,6 +497,58 @@ sim-bpf-em: ## Run the BPF EM simulation with AWS Palace (usage: make sim-bpf-em
 sim-sparx-core-em: ## Run the six-port core EM simulation with AWS Palace (usage: make sim-sparx-core-em [FREQ=<GHz>] [SIGNAL_CROSS_SECTION=<metal>] [GROUND_CROSS_SECTION=<metal>] [Z0=<Ohms>] [NP=<num_processors>])
 	$(call run-em-sim,$(CORE_EM_NAME),six_port_core_palace_sim.py)
 .PHONY: sim-sparx-core-em
+# ================================================================================================
+
+
+# EM Cross-Check Targets
+# mom25d solves the GDS files of the EM simulation targets a second time, with a method of moments.
+# Its results are only compared with those of Palace, the fits of snp2le read the Palace files.
+# $(1) = base name of the GDS in verification/em/layout (without the .gds suffix)
+# $(2) = extra options of mom25d_sim.py
+define run-mom-sim
+	$(require-em-gds)
+	mkdir -p $(EM_SPARAM_DIR)
+	python3 $(EM_RPT_DIR)/scripts/mom25d_sim.py $(EM_LAY_DIR)/$(1).gds \
+		--out_dir $(EM_SPARAM_DIR) \
+		--f_center $(FREQ)e9 \
+		--signal_cross_section $(SIGNAL_CROSS_SECTION) \
+		--ground_cross_section $(GROUND_CROSS_SECTION) \
+		--Z0 $(Z0) \
+		--threads $(NP) $(2)
+endef
+
+sim-blc-mom: ## Run the BLC EM simulation with mom25d (usage: make sim-blc-mom [FREQ=<GHz>] [SIGNAL_CROSS_SECTION=<metal>] [GROUND_CROSS_SECTION=<metal>] [Z0=<Ohms>] [NP=<num_processors>])
+	$(call run-mom-sim,$(BLC_EM_NAME))
+.PHONY: sim-blc-mom
+
+sim-wpd-mom: ## Run the WPD EM simulation with mom25d (usage: make sim-wpd-mom [FREQ=<GHz>] [SIGNAL_CROSS_SECTION=<metal>] [GROUND_CROSS_SECTION=<metal>] [Z0=<Ohms>] [NP=<num_processors>])
+	$(call run-mom-sim,$(WPD_EM_NAME))
+.PHONY: sim-wpd-mom
+
+sim-bpf-mom: ## Run the BPF EM simulation with mom25d (usage: make sim-bpf-mom [FREQ=<GHz>] [SIGNAL_CROSS_SECTION=<metal>] [GROUND_CROSS_SECTION=<metal>] [Z0=<Ohms>] [NP=<num_processors>])
+	$(call run-mom-sim,$(BPF_EM_NAME))
+.PHONY: sim-bpf-mom
+
+sim-sparx-core-mom: ## Run the six-port core EM simulation with mom25d (usage: make sim-sparx-core-mom [FREQ=<GHz>] [SIGNAL_CROSS_SECTION=<metal>] [GROUND_CROSS_SECTION=<metal>] [Z0=<Ohms>] [NP=<num_processors>])
+	$(call run-mom-sim,$(CORE_EM_NAME),--termination_port M1)
+.PHONY: sim-sparx-core-mom
+
+compare-em: ## Compare the mom25d with the raw Palace S-parameters of an EM run, fails above EM_TOL (usage: make compare-em SPARAM=<em_run_name> [FREQ=<GHz>] [EM_TOL=<max_dS>])
+	python3 $(EM_RPT_DIR)/scripts/compare_em.py $(EM_SPARAM_DIR)/$(SPARAM).s*p $(EM_SPARAM_DIR)/$(SPARAM)_mom.s*p \
+		--f_center $(FREQ)e9 --tol $(EM_TOL) --png $(EM_COMPARE_DIR)/$(SPARAM).png
+.PHONY: compare-em
+
+em-verify: ## Solve the BPF, WPD, BLC and six-port core with mom25d and compare them with the Palace results (usage: make em-verify [FREQ=<GHz>] [EM_TOL=<max_dS>] [NP=<num_processors>])
+	$(MAKE) sim-bpf-mom
+	$(MAKE) compare-em SPARAM=$(BPF_EM_NAME)
+	$(MAKE) sim-wpd-mom
+	$(MAKE) compare-em SPARAM=$(WPD_EM_NAME)
+	$(MAKE) sim-blc-mom
+	$(MAKE) compare-em SPARAM=$(BLC_EM_NAME)
+	$(MAKE) sim-sparx-core-mom
+# 	Palace solves the core only in sparx-core, so its result exists for the committed frequency and where sparx-core has run.
+	$(if $(wildcard $(EM_SPARAM_DIR)/$(CORE_EM_NAME).s7p),$(MAKE) compare-em SPARAM=$(CORE_EM_NAME),@echo "No Palace result of $(CORE_EM_NAME) to compare with, run 'make sparx-core FREQ=$(FREQ)' for one.")
+.PHONY: em-verify
 # ================================================================================================
 
 
@@ -669,6 +731,8 @@ all: ## Build, verify, EM-simulate, extract LE models, and run all testbenches (
 	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(BLC_EM_NAME).s4p ORDER=8 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_blc_le.inc
 # 	Optional six-port core EM flow, run only when WITH_CORE=1.
 	$(if $(filter 1,$(WITH_CORE)),$(MAKE) sparx-core)
+# 	Cross-check of the Palace results with mom25d, after sparx-core so that it compares a fresh core with WITH_CORE=1.
+	$(MAKE) em-verify
 # 	Xschem testbench simulations
 	$(MAKE) sim-all
 .PHONY: all
@@ -692,9 +756,9 @@ release: ## Copy the gds, netlist files and chip renders to the release folder a
 
 
 # Regression Targets
-# FULL_REGRESSION toggles the two slow steps inside `regression`:
-# - 0 (default) leaves out the KLayout LVS of the top cell and reuses the committed EM result
-# - 1 runs the KLayout LVS of the top cell and sim-wpd-em.
+# FULL_REGRESSION toggles the three slow steps inside `regression`:
+# - 0 (default) leaves out the KLayout LVS of the top cell and em-verify, and reuses the committed EM result
+# - 1 runs the KLayout LVS of the top cell, sim-wpd-em and em-verify.
 # The regression-full target sets it to 1.
 # Override with: make regression FULL_REGRESSION=1
 FULL_REGRESSION ?= 0
@@ -719,6 +783,8 @@ regression: ## Regression test target for IIC-OSIC-TOOLS (usage: make regression
 # 	Copy the raw and de-embedded S-parameter results (WPD): the fresh sim-wpd-em output when
 # 	FULL_REGRESSION=1, otherwise the committed Palace output.
 	$(MAKE) copy-sparam SPARAM=$(WPD_EM_NAME)
+# 	Optional mom25d solves of the BPF, WPD, BLC and six-port core against the Palace results, run only when FULL_REGRESSION=1 (regression-full).
+	$(if $(filter 1,$(FULL_REGRESSION)),$(MAKE) em-verify)
 # 	Raw S-parameter to lumped-element netlist conversion (WPD).
 	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(WPD_EM_NAME).s3p ORDER=10 LE_FORMAT=spice LE_OUT=netlist/spice/sparx_wpd_le.spice
 	$(MAKE) snp2le SNP=$(EM_SPARAM_DIR)/$(WPD_EM_NAME).s3p ORDER=10 LE_FORMAT=spectre LE_OUT=netlist/spectre/sparx_wpd_le.inc
@@ -739,7 +805,7 @@ regression-full: ## Full regression test target for CI (usage: make regression-f
 clean: ## Delete all generated files and folders (layouts, EM structures and results, netlists, render, DRC/LVS reports, build manifest, simulation outputs)
 	rm -rf build
 	rm -rf $(LAY_DIR)
-	rm -rf $(EM_LAY_DIR) $(EM_RPT_DIR)/palace_model $(EM_SPARAM_DIR)
+	rm -rf $(EM_LAY_DIR) $(EM_RPT_DIR)/palace_model $(EM_SPARAM_DIR) $(EM_COMPARE_DIR)/*.png
 	rm -rf $(NET_SCH_DIR) $(NET_LAY_DIR) $(NET_PEX_DIR) $(NET_SPICE_DIR) $(NET_SPECTRE_DIR)
 	rm -rf $(RENDER_IMG_DIR)
 	rm -rf $(DRC_RPT_DIR) $(LVS_RPT_DIR) $(REPORT_DIR)

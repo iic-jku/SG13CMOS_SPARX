@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 The SPARX Team
 // SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
-// Description: Quarto pre-render script, copies the testbench figures the documentation shows into fig/sim/.
+// Description: Quarto pre-render script, copies the testbench and EM figures the documentation shows into fig/sim/.
 
 // The figures stay committed in one place, testbenches/xschem/plot_simulations/figures/, and are copied
 // before every render, so the site always shows the current results. Quarto bundles Deno, so this needs no extra tool.
@@ -23,3 +23,6 @@ for (const name of figures) {
   // a missing figure throws and stops the render, rather than publishing a page with a broken image
   Deno.copyFileSync(`${src}/${name}`, `${dst}/${name}`);
 }
+
+// the figure of the EM cross-check, written by make compare-em
+Deno.copyFileSync(`${project}/../verification/em/comparison/sparx160_bpf.png`, `${dst}/sparx160_bpf.png`);

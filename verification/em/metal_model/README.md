@@ -13,6 +13,8 @@ This document explains the difference, records the check of 2026-10-17/18 that c
 - The BPF passband would improve by about 0.5 dB (0.52 dB at the best point, 0.56 dB on average, ±0.1 dB) with volume physics. That is at the 0.5 dB threshold set for switching, and in the conservative direction.
 - Decision: stay on the surface model. The committed losses are slightly pessimistic, not optimistic. [When to revisit](#when-to-revisit-and-switch-to-volume) lists what would change that, first among them the skin-layer volume model of gds2palace 0.9.0.
 
+The method-of-moments cross-check of the EM results ([Palace against mom25d](../comparison/README.md)) does not settle the loss: its loss on the same lines depends on the number of current sheets that stand for the metal thickness, by more than the 8 % in question here.
+
 ## Skin depth decides which model is right
 
 At high frequency the current in a conductor crowds into a layer of one skin depth below the surface:
