@@ -617,7 +617,15 @@ make em-verify                           # all four solves, each with its compar
 
 : mom25d against Palace. $\lvert \Delta S \rvert$ is the largest magnitude of the complex difference of an S-parameter from 140 GHz to 180 GHz. {#tbl-em-mom}
 
-![S-parameters of the 160 GHz BPF from Palace (solid) and mom25d (dashed), and the magnitude of their complex difference with the limit of `compare-em`.](fig/sim/sparx160_bpf.png){#fig-em-mom width=80%}
+@fig-em-mom to @fig-em-mom-core show the four comparisons. Each column of a figure excites one port, and the line at 0.08 marks the limit of `compare-em` and the band it covers.
+
+![S-parameters of the 160 GHz BPF from Palace (solid) and mom25d (dashed), and the magnitude of their complex difference with the limit of `compare-em`.](fig/sim/sparx160_bpf.png){#fig-em-mom width=55%}
+
+![S-parameters of the 160 GHz WPD from Palace (solid) and mom25d (dashed), and the magnitude of their complex difference.](fig/sim/sparx160_wpd.png){#fig-em-mom-wpd width=70%}
+
+![S-parameters of the 160 GHz BLC from Palace (solid) and mom25d (dashed), and the magnitude of their complex difference.](fig/sim/sparx160_blc.png){#fig-em-mom-blc width=85%}
+
+![S-parameters of the 160 GHz six-port core from Palace (solid) and mom25d (dashed), and the magnitude of their complex difference.](fig/sim/sparx160_core.png){#fig-em-mom-core width=100%}
 
 `compare-em` fails above `EM_TOL=0.08`. A BPF scaled by 1 % already exceeds it, a core scaled by 2 % and a coupler scaled by 5 % do too, so a Palace result that belongs to an older layout is found unless the change is small. The comparison does not tell which solver is right, and it does not settle the metal loss of @sec-em-metal: on the BPF, another number of current sheets for the 3 $\mu$m TopMetal2 or a finer mesh moves $\lvert S_{21} \rvert$ of mom25d between -10.1 dB and -11.6 dB. [`verification/em/comparison/README.md`](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/verification/em/comparison/README.md) records the settings and these runs.
 

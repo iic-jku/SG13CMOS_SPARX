@@ -24,5 +24,7 @@ for (const name of figures) {
   Deno.copyFileSync(`${src}/${name}`, `${dst}/${name}`);
 }
 
-// the figure of the EM cross-check, written by make compare-em
-Deno.copyFileSync(`${project}/../verification/em/comparison/sparx160_bpf.png`, `${dst}/sparx160_bpf.png`);
+// the figures of the EM cross-check, written by make compare-em
+for (const block of ["bpf", "wpd", "blc", "core"]) {
+  Deno.copyFileSync(`${project}/../verification/em/comparison/sparx160_${block}.png`, `${dst}/sparx160_${block}.png`);
+}
