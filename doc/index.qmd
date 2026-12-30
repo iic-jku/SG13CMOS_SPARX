@@ -458,7 +458,7 @@ with $k$ the Boltzmann constant and $T_0 = 290$ K. The double-sideband definitio
 
 @fig-pd-nf-lo compares the four noise estimates. PAC and PNOISE reproduce HBAC and HBNOISE within 0.2 dB, and the transient noise, which needs no linearization, lies 0.6 dB to 1.1 dB above them. The conventional small-signal noise at the dc operating point is 2.3 dB optimistic at the minimum and 8.4 dB at +6.9 dBm, where it predicts a falling noise figure that every large-signal analysis shows rising. A mixer noise figure therefore needs a large-signal noise analysis.
 
-![Noise figure, NEP and conversion of the fabricated detector over the IF, with the PAC and PNOISE cross-check as open circles (`sparx_powdet_sbd_tb_nf_vacask`).](fig/sim/sparx_powdet_sbd_nf.png){#fig-pd-nf .column-page width=100%}
+![Noise figure, NEP and conversion of the fabricated detector over the IF, with the PAC and PNOISE cross-check as open circles (`sparx_powdet_sbd_tb_nf_vacask`).](fig/sim/sparx_powdet_sbd_nf.png){#fig-pd-nf width=75%}
 
 The dominant noise source is a model extrapolation: the PNP flicker model is evaluated at about 20 pA of base current, far below any plausible characterization current, so the scripts also report every figure with those contributors removed. Measurements will show which of the two applies. The VACASK builds since 2026-09-07 also scale the base-collector saturation current of that PNP with its area once instead of twice, which raises the noise power of every PNP-dominated quantity 1.95-fold compared with ngspice and the VACASK of the `2026.08` image.
 
@@ -700,7 +700,7 @@ make snp2le SNP=verification/em/s-parameter/sparx160_core.s7p \
 
 The six-port core exists in two models. The **composed** core, schematic `sparx_core.sch`, wires the BPF, WPD and three BLC fits together. The **full-core fit** `sparx_core_le` is one seven-port model of the full-core EM solve. The bench names are easy to misread: `sparx_core_le_tb_*` and `sparx_top_le_tb_*` use the full-core fit, `sparx_core_tb_*` and `sparx_top_tb_*` the composition. The `le` marks the single fit, not the composition of LE models.
 
-![The order-24 full-core fit resimulated in VACASK, all 49 S-parameters split by excitation port (`sparx_core_le_tb_acsp_vacask`).](fig/sim/sparx_core_le_tb_acsp_vacask.png){#fig-core-fit .column-page width=100%}
+![The order-24 full-core fit resimulated in VACASK, all 49 S-parameters split by excitation port (`sparx_core_le_tb_acsp_vacask`).](fig/sim/sparx_core_le_tb_acsp_vacask.png){#fig-core-fit width=100%}
 
 - The order-24 full-core fit reproduces the EM Touchstone at 160 GHz within 0.45 dB and 9.9° across all 49 S-parameters. Both extremes fall on one output-to-output coupling at -35 dB. Every other parameter is within 0.36 dB and 5°, and every one above -20 dB within 2.7°.
 - The composed core reproduces the LO-path imbalances of the full-core solve within 0.4 dB and 5.1°, but overestimates the RF-path amplitude imbalance by up to 2.5 dB, because it contains neither the coupling between adjacent couplers nor the interconnects. It converges better and runs faster, which makes it the design-iteration model, while the full-core fit is the sign-off model.
@@ -782,7 +782,7 @@ The receiver bench `sparx_top_le_tb_rx_vacask` combines the order-24 full-core f
 
 The noise-figure bench `sparx_top_le_tb_nf_vacask` evaluates the double-sideband noise figure of the four detector outputs and of the I and Q outputs, referred to the RF pad, through the full-core fit, which carries the core's own thermal noise. It runs the small-signal noise at the dc operating point, HBNOISE and PNOISE, as fabricated and post-layout. The transient-noise ladder, the fourth estimate, runs in `sparx_top_le_tb_tn_vacask` on the fabricated detectors.
 
-![Noise figure of the post-layout receiver: I and Q outputs and the four detector outputs over the IF, their conversion, and the noise figure at a 2 GHz IF against the LO power at the pad (`sparx_top_le_tb_nf_vacask`, `VARIANT=m1_pex`).](fig/sim/sparx_top_le_nf_m1_pex.png){#fig-rx-nf .column-page width=100%}
+![Noise figure of the post-layout receiver: I and Q outputs and the four detector outputs over the IF, their conversion, and the noise figure at a 2 GHz IF against the LO power at the pad (`sparx_top_le_tb_nf_vacask`, `VARIANT=m1_pex`).](fig/sim/sparx_top_le_nf_m1_pex.png){#fig-rx-nf width=75%}
 
 | Output, 2 GHz IF, +12 dBm LO at the pad | HBNOISE, fabricated | HBNOISE, post-layout |
 | :--- | ---: | ---: |
