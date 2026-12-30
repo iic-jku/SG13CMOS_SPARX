@@ -3,7 +3,7 @@
 `make em-verify` solves the BPF, the WPD, the BLC and the six-port core with the method-of-moments solver [mom25d](https://github.com/erdarnel/mom25d) and compares the S-parameters with the raw Palace results in `verification/em/s-parameter/`.
 This folder holds the figures `make compare-em` draws, one per structure, with Palace as solid lines, mom25d as dashed lines and the difference below.
 The numbers are of the 160 GHz structures unless a line says otherwise, checked on 2026-12-30 with mom25d `3785e95`.
-The later `5a7102e`, which IIC-OSIC-TOOLS installs since 2026-12-30, changes no S-parameter by more than 5e-5. Its new copper loss is part of the board solver, not of the chip solver used here.
+The later `5a7102e`, which IIC-OSIC-TOOLS pins for `2027.01`, changes no S-parameter by more than 5e-5. Its new copper loss is part of the board solver, not of the chip solver used here.
 
 ## Result
 

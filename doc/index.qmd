@@ -26,12 +26,8 @@ format:
     toc: true
     toc-depth: 2
     colorlinks: true
-    # .column-page widens a figure in the HTML. In the PDF it becomes a figure* that grows by the margin note
-    # area, which ran off the page at these margins, so that area is zero and the figure keeps the text width.
     geometry:
       - margin=2.5cm
-      - marginparwidth=0cm
-      - marginparsep=0cm
 ---
 
 ::: {.callout-important}
@@ -150,7 +146,7 @@ Everything runs inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-
 The `2026.10` image ships VACASK `fb8cc20`, snp2le 0.1.17, kpex 0.6.8 and a `sak-pex.sh` without `-k`, so `klayout-pex` needs `2026.11`. The images up to `2026.09` ship older VACASK builds: `2026.09` has `hbnoise` but neither `pac` nor `pnoise`, and `2026.08` has none of the three. On such a binary the shooting analyses of the PSS bench abort, the NF benches report `pac` and `pnoise` as unknown analyses and run the rest, and VACASK still exits 0. To check a binary:
 
 ```sh
-strings $(which vacask) | grep -c "PNOISE periodic"    # 0 on a build without pnoise
+strings $(which vacask) | grep -c "PNOISE periodic"  # 0: build without pnoise
 ```
 
 The committed results were produced with a `1b48553` build, made inside the `2026.09` container as the [testbench README](https://github.com/iic-jku/SG13CMOS_SPARX/blob/main/testbenches/xschem/README.md#running-a-testbench) describes. The Code-a-Chip notebook runs the `fb8cc20` build of the `2026.10` image, see @sec-cac.
@@ -168,9 +164,9 @@ git clone https://github.com/iic-jku/SG13CMOS_SPARX.git
 cd SG13CMOS_SPARX
 
 make help                                       # every target
-make build-top                                  # add-on, 160 GHz layout, manifest, render
+make build-top                                  # layout, manifest, render
 make build-layout FREQ=77 NO_FILL=1             # 77 GHz, no metal fill
-make klayout-verify CELL=sparx_powdet_sbd       # DRC, LVS, PEX of the detector
+make klayout-verify CELL=sparx_powdet_sbd       # DRC, LVS, PEX
 make sim-xschem TB=sparx_wpd_le_tb_acsp_vacask  # one testbench
 make regression                                 # tool and flow smoke test
 make all                                        # the complete flow
@@ -213,7 +209,7 @@ Nothing in the flow is specific to a six-port. The structure parameters live in 
 | Step | Tools | Make target | Output |
 | :--- | :--- | :--- | :--- |
 | Add-on install | git, pip | `build-pdk` | `IHP/`, `.venv/` |
-| Layout generation | GDSFactory, IHP add-on | `build-layout`, `build-layout-sweep` | `layout/`, `verification/em/layout/` |
+| Layout generation | GDSFactory, IHP add-on | `build-layout`, `build-layout-sweep` | `layout/`, also in `verification/em/` |
 | Build record | git | `manifest` | `verification/reports/` |
 | Render | `sak-render.py` | `render-gds` | `render/img/` |
 | DRC | KLayout, Magic, gdscheck | `klayout-drc`, `klayout-drc-regular`, `magic-drc`, `gdscheck-drc`, `gdscheck-drc-regular` | `verification/drc/` |
@@ -400,7 +396,9 @@ The detector is characterized in three versions, all at the typical corner and 2
 
 ```sh
 make sim-xschem TB=sparx_powdet_sbd_tb_pss_vacask VARIANT=m16
-make sim-powdet-variants        # PSS and NF benches for m16 and m1_pex, input match of both extractions, m1_pex transient
+# PSS and NF benches of m16 and m1_pex, input match of both extractions,
+# transient of m1_pex
+make sim-powdet-variants
 ```
 
 The rewrite serves the ngspice benches as well. There, `VARIANT=m1_kpex` puts in the kpex extraction instead of the Magic one, for the input match of `sparx_powdet_sbd_tb_acsp_ngspice`: $(50 - \mathrm{j}40)\ \Omega$ at 160 GHz against $(40 - \mathrm{j}25)\ \Omega$ from Magic.
@@ -468,7 +466,7 @@ Every number of this section is traced to its testbench, data file and field, wi
 
 ## DRC
 
-All three flows use `sak-drc.sh` and write per-cell run folders, `verification/drc/<CELL>.klayout.drc/` and `verification/drc/<CELL>.gdscheck.drc/` with a `.lyrdb` report and `verification/drc/<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set and the gdscheck suite, while Magic always runs the full rule set of its tech file. `DRC_JOBS` caps the KLayout processes and sets the gdscheck threads. KLayout is the sign-off deck, Magic and gdscheck give a second and a third opinion. `make all` runs all three on the power detector and the top cell, KLayout and gdscheck at `macro` level.
+All three flows use `sak-drc.sh` and write per-cell run folders to `verification/drc/`: `<CELL>.klayout.drc/` and `<CELL>.gdscheck.drc/` with a `.lyrdb` report, and `<CELL>.magic.drc/`. `DRC_LEVEL` selects the KLayout rule set and the gdscheck suite, while Magic always runs the full rule set of its tech file. `DRC_JOBS` caps the KLayout processes and sets the gdscheck threads. KLayout is the sign-off deck, Magic and gdscheck give a second and a third opinion. `make all` runs all three on the power detector and the top cell, KLayout and gdscheck at `macro` level.
 
 | Check | `precheck` | `macro` (default) | `regular` |
 | :--- | :---: | :---: | :---: |
@@ -480,12 +478,12 @@ All three flows use `sak-drc.sh` and write per-cell run folders, `verification/d
 : KLayout DRC levels for the IHP Open-PDK, as `sak-drc.sh` sets them. {#tbl-drc}
 
 ```sh
-make klayout-drc                                        # top cell, DRC_LEVEL=macro
-make klayout-drc-regular                                # top cell, full rule set
+make klayout-drc                    # top cell, DRC_LEVEL=macro
+make klayout-drc-regular            # top cell, full rule set
 make klayout-drc CELL=sparx_powdet_sbd DRC_LEVEL=regular
 make magic-drc CELL=sparx_powdet_sbd
-make gdscheck-drc                                       # top cell, DRC_LEVEL=macro, suite core
-make gdscheck-drc-regular                               # top cell, suite main
+make gdscheck-drc                   # top cell, DRC_LEVEL=macro, suite core
+make gdscheck-drc-regular           # top cell, suite main
 make gdscheck-drc CELL=sparx_powdet_sbd GDSCHECK_DECKS=cont,via1
 ```
 
@@ -515,8 +513,8 @@ The power detector passes LVS in both flows. The top cell is compared against `s
 ## PEX
 
 ```sh
-make magic-pex CELL=sparx_powdet_sbd               # EXT_MODE=3, full RC
-make klayout-pex CELL=sparx_powdet_sbd             # kpex 2.5D engine through sak-pex.sh -k
+make magic-pex CELL=sparx_powdet_sbd    # EXT_MODE=3, full RC
+make klayout-pex CELL=sparx_powdet_sbd  # kpex 2.5D engine
 ```
 
 `EXT_MODE` selects C-decoupled (1), C-coupled (2) or full-RC (3, the default) extraction. For 1 `klayout-pex` runs kpex in its mode `C`, which replaces each coupling capacitance by its full value from both nets to the substrate. `klayout-pex` runs `sak-pex.sh -k`, which keeps the MIM capacitors as devices with their models, reduces its full-RC netlist with TICER (fewer elements, a faster simulation, and ngspice with KLU can lose the operating point of an unreduced netlist), and ties the substrate port `sub!` of the 2.5D netlist to `vss`, as Magic does. The netlists land in `netlist/pex/<CELL>_<tool>_pex_<EXT_MODE>.spice`, so the modes do not overwrite each other. Both targets first rebuild the PEX symbol `schematic/xschem/<CELL>_pex.sym` from `<CELL>.sym`, reorder the subcircuit pins to match it, and finish with `scripts/check_pex_ports.py`, which fails the target if a declared port does not reach the circuit. Such a netlist simulates without a warning while the cell behaves differently.
@@ -535,7 +533,7 @@ The EM targets solve the structures `build-layout` wrote to `verification/em/lay
 make build-layout && make sim-wpd-em     # likewise sim-blc-em, sim-bpf-em
 make copy-sparam SPARAM=sparx160_wpd
 make view-em-sim FILE_NAME=sparx160_wpd.s3p
-make sparx-core                          # seven-port core: EM, copy, fit, benches
+make sparx-core                          # seven-port core, EM to benches
 ```
 
 | Setting | Value |
@@ -603,9 +601,9 @@ The WPD was solved on 2026-12-23 with Palace v0.20 and gds2palace 0.15 of IIC-OS
 `make em-verify` solves the three blocks and the core a second time with mom25d [@Darnel_2026], a method-of-moments solver, and compares the S-parameters with the raw Palace files. Both solvers read the same GDS, port markers, stackup and frequencies. Palace meshes the volume of a box around the structure, mom25d only the metal, so an error in the setup or in the version of one of them shows as a difference. The fits of @sec-snp2le use the Palace results only.
 
 ```sh
-make sim-wpd-mom                         # likewise sim-blc-mom, sim-bpf-mom, sim-sparx-core-mom
-make compare-em SPARAM=sparx160_wpd      # table and figure, fails above EM_TOL
-make em-verify                           # all four solves, each with its comparison
+make sim-wpd-mom                     # or -blc-, -bpf-, -sparx-core-
+make compare-em SPARAM=sparx160_wpd  # table and figure, fails above EM_TOL
+make em-verify                       # all four solves and comparisons
 ```
 
 | Structure | Unknowns | Frequencies solved | Wall time, 4 threads | $\lvert \Delta S \rvert$ |
@@ -739,7 +737,7 @@ The appendix [RF Circuit Simulation](https://iic-jku.github.io/radio-frequency-i
 
 ```sh
 make sim-xschem TB=sparx_bpf_le_tb_acsp_ngspice    # one bench
-make sim-all                                       # every bench, in the right order
+make sim-all                                       # every bench
 make sim-view-xschem SCRIPT=plot_n_port_tb_acsp_ngspice
 ```
 
@@ -885,8 +883,9 @@ Please cite the paper and the repository:
   author = {Dorrer, Simon and Kellerer-Pirklbauer, David and Pretl, Harald},
   month  = oct,
   year   = {2026},
-  title  = {{GitHub Repository of SPARX: An Open-Source, Automated, Programmatically
-            Generated, Frequency-Scalable Six-Port Receiver in 130-nm CMOS}},
+  title  = {{GitHub Repository of SPARX: An Open-Source, Automated,
+            Programmatically Generated, Frequency-Scalable Six-Port Receiver
+            in 130-nm CMOS}},
   url    = {https://github.com/iic-jku/SG13CMOS_SPARX},
   doi    = {10.5281/zenodo.19654232}
 }
