@@ -429,11 +429,11 @@ for v, n in rank[:8]:
     print(f'  {n:40s} {100 * v / s_i:6.2f} %')
 
 # --- plot -----------------------------------------------------------------
-fig, axes = plt.subplots(2, 2, figsize=(13, 9), constrained_layout=True)
+fig, axes = plt.subplots(4, 1, figsize=(8, 14), constrained_layout=True)
 fig.suptitle(f'Six-Port Receiver{TAG} - Noise Figure (LO {freq_lo/1e9:.0f} GHz at {dbm(p_lo):+.0f} dBm '
              f'at the pad, RF {freq_lo/1e9:.0f} GHz + IF)')
 
-ax = axes[0, 0]
+ax = axes[0]
 for o in ('i', 'q'):
     r = res[o]
     ax.semilogx(f, r['nf_dsb'], color=COLOR[o], lw=2, label=f'{LABEL[o]}, hbnoise')
@@ -447,7 +447,7 @@ ax.set_title('I and Q outputs', fontsize=10)
 ax.legend(fontsize=7)
 ax.grid(True, which='both')
 
-ax = axes[0, 1]
+ax = axes[1]
 for o in DETS:
     r = res[o]
     ax.semilogx(f, r['nf_dsb'], color=COLOR[o], lw=1.5, label=f'{LABEL[o]}, hbnoise')
@@ -464,7 +464,7 @@ ax.set_title('single detector outputs', fontsize=10)
 ax.legend(fontsize=7)
 ax.grid(True, which='both')
 
-ax = axes[1, 0]
+ax = axes[2]
 for o in OUTS:
     ax.semilogx(f, 10 * np.log10(2.0 * g_u[o] * P_RF_PAD), color=COLOR[o], label=LABEL[o])
     if HAVE_SHOOTING:
@@ -475,7 +475,7 @@ ax.set_title('upper sideband, hbac' + (' (lines) and pac (circles)' if HAVE_SHOO
 ax.legend(fontsize=7, ncol=2)
 ax.grid(True, which='both')
 
-ax = axes[1, 1]
+ax = axes[3]
 for o in OUTS:
     ax.plot(dbm(plo_grid), lo[o]['nf'], color=COLOR[o], lw=2 if o in DIFF else 1.2, label=f'{LABEL[o]}, hbnoise')
     if 'nf_pn' in lo[o]:
@@ -486,7 +486,7 @@ ax.plot([], [], 'ko', mfc='none', ms=5, label='pnoise')
 ax.axvline(dbm(p_lo), color='tab:red', ls=':', label=f'LO used above, {dbm(p_lo):+.0f} dBm')
 ax.set_xlabel('LO power at the pad (dBm)')
 ax.set_ylabel(f'NF$_{{DSB}}$ at {F_IF/1e9:.0f} GHz IF (dB)')
-ax.legend(fontsize=7)
+ax.legend(fontsize=7, ncol=2, loc='upper right')
 ax.grid(True)
 
 os.makedirs(FIG_DIR, exist_ok=True)

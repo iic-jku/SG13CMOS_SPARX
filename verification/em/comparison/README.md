@@ -3,6 +3,7 @@
 `make em-verify` solves the BPF, the WPD, the BLC and the six-port core with the method-of-moments solver [mom25d](https://github.com/erdarnel/mom25d) and compares the S-parameters with the raw Palace results in `verification/em/s-parameter/`.
 This folder holds the figures `make compare-em` draws, one per structure, with Palace as solid lines, mom25d as dashed lines and the difference below.
 The numbers are of the 160 GHz structures unless a line says otherwise, checked on 2026-12-30 with mom25d `3785e95`.
+The later `5a7102e`, which IIC-OSIC-TOOLS pins for `2027.01`, changes no S-parameter by more than 5e-5. Its new copper loss is part of the board solver, not of the chip solver used here.
 
 ## Result
 
@@ -16,6 +17,24 @@ The numbers are of the 160 GHz structures unless a line says otherwise, checked 
 | Core | 0.043 | 0.059 |
 
 A difference of 0.04 changes a path of -3 dB by at most 0.5 dB, but it hides a match below about -28 dB: the WPD input match is -26 dB with mom25d and -43 dB with Palace. Paths below about -50 dB, such as the stopband of the BPF, differ by several dB, since the accuracy of 0.001 of the mom25d sweep is -60 dB.
+
+Each column of a figure excites one port. The line at 0.08 marks the limit of `compare-em` and the band it covers.
+
+<p align="center">
+    <img src="sparx160_wpd.png" alt="S-parameters of the 160 GHz WPD from Palace and mom25d, and the magnitude of their difference" width=70%>
+</p>
+
+<p align="center">
+    <img src="sparx160_blc.png" alt="S-parameters of the 160 GHz BLC from Palace and mom25d, and the magnitude of their difference" width=90%>
+</p>
+
+<p align="center">
+    <img src="sparx160_bpf.png" alt="S-parameters of the 160 GHz BPF from Palace and mom25d, and the magnitude of their difference" width=50%>
+</p>
+
+<p align="center">
+    <img src="sparx160_core.png" alt="S-parameters of the 160 GHz six-port core from Palace and mom25d, and the magnitude of their difference" width=100%>
+</p>
 
 ## What the two solvers share
 

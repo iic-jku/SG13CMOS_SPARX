@@ -490,11 +490,11 @@ for _, name in contrib_p[:N_CONTRIB + 2]:
     print(f'  {name:48s} {100*inband/tot_p:6.2f} %   x{inband/inband_q:.2f}')
 
 # --- plot -----------------------------------------------------------------
-fig, axes = plt.subplots(2, 2, figsize=(13, 9), constrained_layout=True)
+fig, axes = plt.subplots(4, 1, figsize=(8, 14), constrained_layout=True)
 fig.suptitle(f'SBD Power Detector {VARIANT} - Noise Figure (LO {freq_lo/1e9:.0f} GHz '
              f'at {dbm(p_lo):.1f} dBm, RF {freq_lo/1e9:.0f} GHz + IF)')
 
-ax = axes[0, 0]
+ax = axes[0]
 ax.loglog(f_n, asd_p, 'k', lw=2, label='output noise, LO on (hbnoise)')
 ax.loglog(f_n, asd_q, 'k--', lw=1.5, label='output noise, LO off (noise)')
 if HAVE_SHOOTING:
@@ -507,7 +507,7 @@ ax.set_ylabel('Output noise ASD (V/$\\sqrt{\\mathrm{Hz}}$)')
 ax.legend(fontsize=7)
 ax.grid(True, which='both')
 
-ax = axes[0, 1]
+ax = axes[1]
 ax.semilogx(f_n, 20 * np.log10(v_if_ref), label=f'upper sideband, RF {dbm(P_RF_REF):.1f} dBm')
 ax.semilogx(f_n, 20 * np.log10(np.sqrt(2.0 * g_l * P_RF_REF)), '--', alpha=0.7, label='lower sideband')
 if HAVE_SHOOTING:
@@ -518,7 +518,7 @@ ax.set_ylabel('IF output amplitude (dBV), hbac' + (' and pac' if HAVE_SHOOTING e
 ax.legend(fontsize=8)
 ax.grid(True, which='both')
 
-ax = axes[1, 0]
+ax = axes[2]
 ax.semilogx(f_n, nf_dsb, 'k', lw=2, label='NF$_{DSB}$, hbnoise')
 ax.semilogx(f_n, nf_dsb_q, 'k--', lw=1.5, label='NF$_{DSB}$, small-signal noise at the dc operating point')
 ax.semilogx(f_n, nf_dsb_nopnp, ':', color='tab:gray', label='hbnoise, without PCell PNP flicker')
@@ -529,7 +529,7 @@ ax.set_ylabel('NF$_{DSB}$ (dB)')
 ax.legend(fontsize=8)
 ax.grid(True, which='both')
 
-ax = axes[1, 1]
+ax = axes[3]
 ax.semilogx(plo_grid, nf_vs_plo, 'k', lw=2, label=f'NF$_{{DSB}}$ at IF = {F_IF_LO/1e9:g} GHz, hbnoise')
 ax.semilogx(plo_grid, nf_vs_plo_q, 'k--', lw=1.5, label='small-signal noise at the dc operating point')
 ax.semilogx(plo_grid, nf_vs_plo_nopnp, ':', color='tab:gray', label='hbnoise, without PCell PNP flicker')
