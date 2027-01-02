@@ -1,19 +1,20 @@
 # Surface Versus Volume Metal in the Palace EM Flow
 
 How a conductor is modelled decides the loss an EM solve reports.
-`gds2palace` offers two models, a surface model (its default) and a volume model (`filled_metals`).
-This document explains the difference, records the check of 2026-10-17/18 that compared SPARX's surface-model results with volume physics, and says why SPARX stays on the surface model for now.
+`gds2palace` offers a surface model (its default) and volume models (`filled_metals`, since 0.9.0 `conductor_model`), and since 0.18.0 `'hybrid'`, a mix of the two.
+This document explains the difference, records the check of 2026-10-17/18 that compared SPARX's surface-model results with volume physics and the runs of December 2026 and January 2027 that followed, and says why SPARX stays on the surface model for now.
 
 ## Summary
 
 - All SPARX EM solves (BLC, WPD, BPF, six-port core) use the surface model.
 - A volume solve that resolves the skin depth does not fit the 14 GB host the check ran on: the skin depth in TopMetal2 is 0.23 µm at 160 GHz, which needs about 6 to 9 million unknowns for the WPD alone.
 - Instead, Palace's surface results were compared with a 2D volume reference of the same microstrip cross-section, on straight lines, on the WPD and on the BPF.
-- On SPARX's mesh, the 2.5 µm WPD arms match volume physics within 1 %. The 7.2 µm 50 Ohm lines (BPF, feeds) read 6 to 14 % too lossy over 80 to 240 GHz.
-- The BPF passband would improve by about 0.5 dB (0.52 dB at the best point, 0.56 dB on average, ±0.1 dB) with volume physics. That is at the 0.5 dB threshold set for switching, and in the conservative direction.
-- Decision: stay on the surface model. The committed losses are slightly pessimistic, not optimistic. [When to revisit](#when-to-revisit-and-switch-to-volume) lists what would change that, first among them the skin-layer volume model of gds2palace 0.9.0.
+- On SPARX's mesh with Palace 0.18, the 2.5 µm WPD arms match volume physics within 1 %, and the 7.2 µm 50 Ohm lines (BPF, feeds) read 6 to 14 % too lossy over 80 to 240 GHz. Palace 0.20, whose absorbing walls are corrected, reads the arms 2 to 6 % low and the 7.2 µm lines 1 to 11 % high, depending on the box.
+- The BPF reads about 0.3 dB too lossy in its passband ([The BPF in the larger box](#the-bpf-in-the-larger-box)), in the conservative direction and below the 0.5 dB threshold set for switching. Single estimates run from 0.05 to 0.45 dB, and those with the line loss of the largest box are above 0.3 dB. The check of October gave about 0.5 dB, from the line excess of Palace 0.18, most of which the BPF does not share.
+- Decision: stay on the surface model. The committed loss of the BPF is slightly pessimistic, that of the WPD is right within 0.02 dB. [When to revisit](#when-to-revisit-and-switch-to-volume) lists what would change that.
+- The newer conductor models of gds2palace, `'solve_inside_skin'` and `'hybrid'`, are no closer on the lines at 160 GHz ([Skin layers and hybrid](#skin-layers-and-hybrid)).
 
-The method-of-moments cross-check of the EM results ([Palace against mom25d](../comparison/README.md)) does not settle the loss: its loss on the same lines depends on the number of current sheets that stand for the metal thickness, by more than the 8 % in question here.
+The method-of-moments cross-check of the EM results ([Palace against mom25d](../comparison/README.md)) does not settle the loss: its loss on the same lines depends on the number of current sheets that stand for the metal thickness, by more than the few percent in question here.
 
 ## Skin depth decides which model is right
 
@@ -85,7 +86,7 @@ gds2palace 0.9.0 (changelog of 2026-10-15) replaces `filled_metals` with `conduc
 Layers thinner than 4 skin depths get no skin layers.
 The changelog reports it within 2 to 3 % of a converged reference for the peak Q of TopMetal1 and TopMetal2 coils at a 2 µm mesh, where `'surface'` reads 18 to 30 % high, at 1.5 to 3.5 times the run time of `'surface'`.
 It also removes `z_thickness_factor`.
-The image this check ran on carries gds2palace 0.8.0, so none of this was used here.
+The image this check ran on carries gds2palace 0.8.0, so none of this was used in the check of October. [Skin layers and hybrid](#skin-layers-and-hybrid) has the later runs.
 
 ## What other designs found
 
@@ -163,11 +164,11 @@ On SPARX's mesh the three errors cancel for the 2.5 µm arms and add up for the 
 ### WPD
 
 On SPARX's model the WPD at 160 GHz has S11 -44.0 dB, S21 -3.37 dB and dissipates 8.0 % (0.36 dB), the same as a full adaptive sweep of the current GDS in the same `2026.10` image. The committed WPD result, solved again on 2026-12-23 in the `2026.12` image with Palace v0.20, gives S21 -3.37 dB, S11 -42.7 dB and 7.8 % (0.35 dB).
-Most of its loss is in the 2.5 µm arms, whose line loss on SPARX's mesh matches volume physics within 1 %, so the metal model changes nothing measurable for the WPD.
+Most of its loss is in the 2.5 µm arms, whose line loss on SPARX's mesh matches volume physics within 1 % with Palace 0.18 and reads 4 to 6 % low at 160 GHz with Palace 0.20. That is at most 0.02 dB of the loss of the WPD, so the metal model changes nothing measurable for it.
 
 ### BPF
 
-The BPF is built from 7.2 µm lines, so its loss follows the 7.2 µm row.
+The BPF is built from 7.2 µm lines, so its loss follows the 7.2 µm row to first order.
 SPARX's model reproduces the committed `sparx160_bpf.s2p` within 0.013 dB at the five passband points.
 Volume physics was emulated in two ways on SPARX's mesh: both conductivities raised by 1.092², the measured line-loss excess at 160 GHz, and the cleaner Metal5 `External` with only TopMetal2 raised by 1.073 for the remaining strip excess (`results/bpf.txt`):
 
@@ -185,32 +186,110 @@ Raising both conductivities over-corrects: Palace's Metal5 term falls faster wit
 The second emulation is the better estimate, ±0.1 dB from the spread of the two length pairs.
 The BPF is mismatched at 160 GHz (S11 -6.1 dB) and dissipates 65 % of the incident power, so S21 reacts to small loss changes.
 `External` on Metal5 alone gives +0.32 dB.
+These shifts rest on the line excess of Palace 0.18 and are too large, see [The BPF in the larger box](#the-bpf-in-the-larger-box).
+
+## Skin layers and hybrid
+
+Two later conductor models of gds2palace were run on the same straight lines, to see whether one of them should replace the surface model.
+
+- `'solve_inside_skin'` (0.9.0) is described in [The volume model](#the-volume-model).
+- `'hybrid'` (0.18.0, marked experimental upstream) keeps thick traces hollow, but with a surface impedance that fits the width and thickness of each trace. Metals thinner than 2.5 skin depths at the highest frequency are meshed inside, and so are thick planes close to another metal. It needs Palace 0.18 or newer. The [conductor model study of gds2palace](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2/blob/main/more_examples/conductor_models/README.md) reports the peak Q of coils 1 to 3 % low with it, where `'surface'` reads 22 to 30 % high.
+
+`'hybrid'` addresses two of the errors found above, the thin ground plane and the sidewalls and corners of a narrow strip.
+In all four SPARX blocks it meshes Metal5 inside (2.3 skin depths at 240 GHz), in the core also Metal1 to Metal4, and keeps TopMetal2 hollow.
+Its rules flag the 12.5 µm branches of the BLC, also in the core: at 5.65 µm above Metal5 they are close to the limit for a plane, so their loss is less accurate.
+
+Line loss of Palace divided by line loss of the 2D reference at 80 / 160 / 240 GHz, runs of 2027-01-01:
+
+| Model, `refined_cellsize` | 2.5 µm (WPD arms) | 7.2 µm (BPF, 50 Ohm lines) |
+|---|---|---|
+| `'surface'`, 2 µm | 0.976 / 0.954 / 0.952 | 1.099 / 1.032 / 1.008 |
+| `'hybrid'`, 2 µm | 1.052 / 1.084 / 1.111 | 1.075 / 1.112 / 1.140 |
+| `'hybrid'`, 1 µm | 1.036 / 1.060 / 1.083 | 1.040 / 1.063 / 1.086 |
+
+- **At 160 GHz neither model beats the surface model on SPARX's 2 µm cells**, which is within 5 % on both widths. `'hybrid'` reads 8 and 11 % high on the same cells and 6 % high on 1 µm cells. The skin layers read 1.089 (2.5 µm) and 1.080 (7.2 µm) times the reference on 2 µm cells, 1.057 and 1.028 on 1 µm cells (earlier runs in the same box, `2026.12` image), which is level with the surface model. `'hybrid'` is closer only on the 7.2 µm line at 80 GHz.
+- **The error of `'hybrid'` is more regular.** It always reads high, by nearly the same amount for both widths on 1 µm cells, and it shrinks with the cell size, so the mesh causes at least a part of it. The surface model is close because its errors cancel, which depends on the width.
+- **Cost.** On the same cells `'hybrid'` has 10 % more unknowns than `'surface'` and needs 1.5 to 1.7 times the solver iterations. On 1 µm cells it has 2.1 to 2.3 times the unknowns of `'surface'` on 2 µm cells.
+- **The BPF was not solved with `'hybrid'`.** The 7.2 µm row suggests that it would read the BPF lossier than the surface model does.
+
+The runs in the table used the nightly image of 2026-12-29 (gds2palace 0.18.0, Palace v0.20.0-597, PDK `e5c53db7`), since the `2026.12` image carries gds2palace 0.15.0.
+The box is larger than in the check of October (`margin` 150 µm, `air_around` 50 µm), and Palace has since corrected its absorbing walls, so the `'surface'` row differs from `s2` above.
+The lengths are 125 and 250 µm for the 2.5 µm line, and 125 and 240 µm for the 7.2 µm line, whose 250 µm model stops in both conductor models because Palace misreads the port ([Palace issue 1417](https://github.com/awslabs/palace/issues/1417)).
+`Rs` of every port of the runs in the table is right.
+
+### The BPF in the larger box
+
+The BPF was solved again on 2026-12-31 with the surface model and the skin layers, in the larger box (`margin` 150 µm, `air_around` 50 µm), at the five frequencies of the check of October (`2026.12` image, gds2palace 0.15.0, Palace 0.20).
+Port nodes at half the port height were moved by 1e-6 µm before the solves, which avoids Palace issue 1417.
+The line column is the loss of the 7.2 µm line over the 2D reference in the same image and box. It comes from 125 and 250 µm, so it reads 1.030 where the table above has 1.032.
+
+| Model, `refined_cellsize` | 7.2 µm line, 160 GHz | S21 at 150.4 / 155.2 / 160.0 / 164.8 / 169.6 GHz (dB) | Mean (dB) | Unknowns, memory |
+|---|---:|---|---:|---:|
+| `'surface'`, 2 µm | 1.030 | -12.72 / -10.69 / -10.00 / -10.73 / -11.08 | -11.05 | 0.79 M, 13 GB |
+| `'surface'`, 1 µm | 0.988 | -12.76 / -10.80 / -9.64 / -10.47 / -10.60 | -10.85 | 1.82 M, 27 GB |
+| `'solve_inside_skin'`, 2 µm | 1.080 | -12.97 / -10.97 / -10.44 / -11.15 / -11.65 | -11.44 | 1.77 M, 29 GB |
+| `'solve_inside_skin'`, 1 µm | 1.028 | -13.06 / -11.08 / -10.17 / -10.95 / -11.32 | -11.32 | 4.37 M, 63 GB |
+
+**The absorbing walls move the line but not the BPF.**
+In SPARX's 50 µm box the surface model on 2 µm cells gives S21 of the BPF as -10.01 dB at 160 GHz and -11.04 dB on average with Palace 0.20, and gave -10.01 and -11.06 dB in October with Palace 0.18.
+The loss of the lines over the 2D reference at 160 GHz, for the same model and cells, does change:
+
+| Palace, `margin` | 2.5 µm line | 7.2 µm line |
+|---|---:|---:|
+| 0.18, 50 µm (October) | 0.988 | 1.081 |
+| 0.20, 50 µm | 0.944 | 1.013 |
+| 0.20, 50 µm, first-order walls | 0.983 | 1.073 |
+| 0.20, 150 µm | 0.954 | 1.030 |
+| 0.20, 300 µm | 0.965 | 1.040 |
+| 0.20, 300 µm, first-order walls | not run | 1.050 |
+
+Before Palace 0.19 the second-order term of the absorbing walls had the wrong sign ([Palace PR 1070](https://github.com/awslabs/palace/pull/1070)), which is the likely reason for the drop from October at the same box.
+With Palace 0.20 a larger box raises the loss of the 7.2 µm line with second-order walls and lowers it with first-order walls. The two are 6 % apart at 50 µm and 1 % at 300 µm, which points to a line that reads 4 to 5 % high without the effect of the walls. In the smaller boxes with second-order walls it reads 1 to 3 % high.
+
+**SPARX's model reads the BPF about 0.3 dB too lossy.**
+For each cell size, a straight line through the two models, S21 over line loss, gives S21 at a line loss of 1.000. The table shows by how much S21 of SPARX's model (surface, 2 µm cells, 50 µm box) is below that, and five other estimates:
+
+| Estimate | 160 GHz | Mean |
+|---|---:|---:|
+| Two models on 2 µm cells, line loss in the 150 µm box | 0.27 dB | 0.23 dB |
+| Two models on 1 µm cells, line loss in the 150 µm box | 0.21 dB | 0.05 dB |
+| Two models on 2 µm cells, line loss in the 50 µm box (1.013 and 1.065) | 0.12 dB | 0.09 dB |
+| Two models on 2 µm cells, line loss in the 300 µm box (1.040 and 1.090) | 0.36 dB | 0.31 dB |
+| Dissipative loss of the BPF, reduced by a factor of 1.030 | 0.26 dB | 0.28 dB |
+| Dissipative loss of the BPF, reduced by a factor of 1.050 (300 µm box, first-order walls) | 0.42 dB | 0.45 dB |
+| Emulation of October, scaled from 9.2 % to 3 % | 0.17 dB | 0.18 dB |
+
+Single estimates run from 0.05 to 0.45 dB, all below the 0.5 dB threshold, and average 0.24 dB. The two with the line loss of the 300 µm box, where the walls matter least, give 0.31 to 0.45 dB. About 0.3 dB lies between that average and these two.
+The estimates spread because S21 does not follow the line loss alone. The surface model on 2 µm cells and the skin layers on 1 µm cells have the same line loss, but their S21 differs by 0.17 dB at 160 GHz and 0.27 dB on average.
+At 150.4 and 155.2 GHz the 1 µm cells even give the opposite sign, SPARX's model reads 0.14 and 0.21 dB less lossy there.
+
+**October gave 0.5 dB** because the emulation took 9.2 % out of the line loss, the excess of the 7.2 µm line with Palace 0.18. With Palace 0.20 the same line in the same box reads 1.3 % high, but S21 of the BPF is unchanged, so most of the 9.2 % belongs to the test line and its walls and not to the BPF.
 
 ## Decision: stay on the surface model for now
 
 The criterion set before the check was to switch to volume metal if the BPF loss moved by more than about 0.5 dB.
-It moves by 0.52 dB at the best point and 0.56 dB on average, ±0.1 dB, at the threshold.
+The check of October put that at 0.52 dB at the best point and 0.56 dB on average, at the threshold. The later runs put it at about 0.3 dB, below it.
 SPARX stays on the surface model because:
 
-- **The error is conservative.** Volume physics makes the BPF and the 50 Ohm lines less lossy. The committed results understate the receiver's performance, they do not overstate it.
-- **The WPD is right as it is**, within 1 %.
-- **A volume solve cannot run on the hosts available** with the gds2palace 0.8.0 of the current image. It needs several times their memory, and a coarse one reads too low. The skin-layer model of 0.9.0 is untried.
+- **The error is small and conservative.** Volume physics makes the BPF and the 50 Ohm lines less lossy. For them the committed results understate the receiver's performance, they do not overstate it. The WPD reads up to 0.02 dB the other way.
+- **The WPD is right as it is**, within 0.02 dB.
+- **A volume solve did not fit the host of the check** (14 GB, gds2palace 0.8.0). It needs several times that memory, and a coarse one reads too low. The host of the runs of December has enough for the WPD, but no plain volume solve has been run there. The newer conductor models did run on it and are no closer on the lines at 160 GHz, see [Skin layers and hybrid](#skin-layers-and-hybrid).
 - **No cheaper model is closer everywhere.** `External` on Metal5 alone brings the 7.2 µm lines to 0.96 / 1.04 / 1.06 but the 2.5 µm arms to 0.89 / 0.96 / 0.99. Refining TopMetal2 as well reads both widths low.
 - **Switching touches everything downstream.** All four EM results, the snp2le fits, the testbenches, the documentation numbers and the paper figures would change together.
 
-What the committed numbers mean until then: the BPF is about 0.5 dB too lossy in its passband, the 50 Ohm lines 6 to 14 % (80 to 240 GHz), the WPD is within 1 %.
+What the committed numbers mean until then: the BPF is about 0.3 dB too lossy in its passband, and the WPD is right within 0.02 dB. The 6 to 14 % of the straight 50 Ohm lines belong to the test lines of October and do not carry over to the BPF.
 
 ## When to revisit and switch to volume
 
 A future revision should switch, or repeat this check, when one of these holds:
 
-- Measured insertion loss of the receiver or a test structure disagrees with the EM by more than the 0.5 dB found here.
-- An image with gds2palace 0.9.0 or later is available. Its `'solve_inside_skin'` meshes the skin layer without isotropic cells of a skin depth, at a reported 1.5 to 3.5 times the surface run time, which may put a volume solve of the WPD and BPF within reach of a 14 GB host. It is the first thing to try: rerun the BPF with it and compare with the table above.
-- A host with enough memory for the plain volume model is available. At the memory per unknown of these runs (8.4 GB for 765 k), the WPD's 6 to 9 million unknowns need about 70 to 100 GB, and the seven-port core far more.
+- Measured insertion loss of the receiver or a test structure disagrees with the EM by more than 0.5 dB, the threshold set for switching.
+- `'hybrid'` is no longer experimental upstream, or a later gds2palace changes its rules. Rerun the lines and compare with the table in [Skin layers and hybrid](#skin-layers-and-hybrid), then the BPF.
+- A plain volume solve of the blocks is within reach. The BPF runs of December took 14 to 17 GB per million unknowns, so the WPD's 6 to 9 million need about 90 to 150 GB. The host of those runs has that much, so the WPD could be solved that way now, as a check of the 2D reference. The seven-port core needs far more.
 - The design moves to narrower lines, thinner metals or a lower frequency, where the surface model's errors grow (see the coil results above).
-- Absolute loss within 0.5 dB becomes a requirement, for example for a link budget or a journal comparison with a commercial solver.
+- Absolute loss within 0.3 dB becomes a requirement, for example for a link budget or a journal comparison with a commercial solver.
 
-Switching means `conductor_model = 'solve_inside_skin'` (gds2palace 0.9.0 or later) or `filled_metals` true with a mesh that resolves δ inside the metals in both drivers, and then all four EM targets, the fits, the benches and the documentation numbers in one change.
+Switching means `conductor_model` set to `'hybrid'` (gds2palace 0.18.0 or later) or `'solve_inside_skin'` (0.9.0 or later) on 1 µm cells or finer, or a plain volume model with a mesh that resolves δ inside the metals, in both drivers, and then all four EM targets, the fits, the benches and the documentation numbers in one change.
 A smaller step is `External` true on the Metal5 boundaries, which removes the ground-plane error at no cost, but it is only worth taking together with a finer TopMetal2 mesh and a check like this one, because on its own it moves the 2.5 µm arms low at 80 GHz.
 
 ## Reproduce
@@ -231,6 +310,17 @@ python3 compare_bpf.py                 # the BPF passband table
 `MESH_ONLY=1 bash run_study.sh setup wpd lines bpf` meshes every case without solving, in about 5 minutes.
 Nothing is written into the repo: the runs go to `$METAL_WORK/runs/<case>/`.
 
+The runs of [Skin layers and hybrid](#skin-layers-and-hybrid) use `run_case.sh` with other settings, on the lines of the `setup` stage and on the BPF. `'solve_inside_skin'` needs gds2palace 0.9.0 or later, `'hybrid'` 0.18.0 or later. The BPF with skin layers takes 29 GB on 2 µm cells and 63 GB on 1 µm cells:
+
+```sh
+GDS=$METAL_WORK/lines/line_w2p5_l125.gds bash run_case.sh L_w2p5_l125_hybrid \
+    '{"margin": 150, "air_around": 50, "conductor_model": "hybrid"}'
+GDS=$PWD/../../layout/sparx160_bpf.gds MM_FREQS_GHZ=150.4,155.2,160.0,164.8,169.6 bash run_case.sh G_bpf_skin \
+    '{"margin": 150, "air_around": 50, "conductor_model": "solve_inside_skin"}'
+```
+
+`gen_lines.py` draws 125, 250 and 500 µm, so the 240 µm line needs its length added there. `compare_lines.py` and `compare_bpf.py` read the cases of October, so new case names go into their lists. Where Palace stops at a port (issue 1417), mesh with `MESH_ONLY=1`, move the nodes at half the port height by 1e-6 µm and run `palace` on the `config.json`. For first-order walls, set `Order` to 1 under `Boundaries`, `Absorbing` in the `config.json`.
+
 | File | What it does |
 |---|---|
 | `scripts/xsec2d.py` | 2D filament solver: graded rectangular cells, exact rectangle mutual inductance, loop R′ and L′, loss share per conductor |
@@ -247,4 +337,5 @@ Nothing is written into the repo: the runs go to `$METAL_WORK/runs/<case>/`.
 - TopMetal2 was refined in one step (2 to 0.5 µm). The Metal5 plane under the lines stays at the mesh the TopMetal2 refinement grows into, about 6 to 8 µm, so the split between strip and ground errors is inferred, not measured.
 - The 2D reference uses a 60 µm ground strip and no coupled lines. The BPF's coupled sections and bends are covered only through the 7.2 µm line ratio.
 - The two emulations of volume physics change conductivities, which also changes the surface reactance slightly. Their spread is part of the ±0.1 dB.
+- The estimate of about 0.3 dB for the BPF rests on the loss of one straight line, which at a `margin` of 300 µm still depends on the order of the absorbing walls by 1 %, and on two conductor models per cell size. At the same line loss, S21 still differs between the models and meshes, by 0.27 dB on average and up to 0.39 dB at one frequency.
 - The six-port core and the BLC were not solved. The BLC's branches are 7.2 µm and 12.5 µm wide, with a larger ground share than the 2.5 µm arms, so its loss is probably pessimistic too.
