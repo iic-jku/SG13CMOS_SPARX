@@ -10,7 +10,7 @@ This document explains the difference, records the check of 2026-10-17/18 that c
 - A volume solve that resolves the skin depth does not fit the 14 GB host the check ran on: the skin depth in TopMetal2 is 0.23 µm at 160 GHz, which needs about 6 to 9 million unknowns for the WPD alone.
 - Instead, Palace's surface results were compared with a 2D volume reference of the same microstrip cross-section, on straight lines, on the WPD and on the BPF.
 - On SPARX's mesh with Palace 0.18, the 2.5 µm WPD arms match volume physics within 1 %, and the 7.2 µm 50 Ohm lines (BPF, feeds) read 6 to 14 % too lossy over 80 to 240 GHz. Palace 0.20, whose absorbing walls are corrected, reads the arms 2 to 6 % low and the 7.2 µm lines 1 to 11 % high, depending on the box.
-- The BPF reads 0.1 to 0.3 dB too lossy in its passband ([The BPF in the larger box](#the-bpf-in-the-larger-box)), in the conservative direction and below the 0.5 dB threshold set for switching. Single estimates run from 0.05 to 0.45 dB, and those with the line loss of the largest box are above 0.3 dB. The check of October gave about 0.5 dB, from the line excess of Palace 0.18, most of which the BPF does not share.
+- The BPF reads about 0.3 dB too lossy in its passband ([The BPF in the larger box](#the-bpf-in-the-larger-box)), in the conservative direction and below the 0.5 dB threshold set for switching. Single estimates run from 0.05 to 0.45 dB, and those with the line loss of the largest box are above 0.3 dB. The check of October gave about 0.5 dB, from the line excess of Palace 0.18, most of which the BPF does not share.
 - Decision: stay on the surface model. The committed loss of the BPF is slightly pessimistic, that of the WPD is right within 0.02 dB. [When to revisit](#when-to-revisit-and-switch-to-volume) lists what would change that.
 - The newer conductor models of gds2palace, `'solve_inside_skin'` and `'hybrid'`, are no closer on the lines at 160 GHz ([Skin layers and hybrid](#skin-layers-and-hybrid)).
 
@@ -246,7 +246,7 @@ The loss of the lines over the 2D reference at 160 GHz, for the same model and c
 Before Palace 0.19 the second-order term of the absorbing walls had the wrong sign ([Palace PR 1070](https://github.com/awslabs/palace/pull/1070)), which is the likely reason for the drop from October at the same box.
 With Palace 0.20 a larger box raises the loss of the 7.2 µm line with second-order walls and lowers it with first-order walls. The two are 6 % apart at 50 µm and 1 % at 300 µm, which points to a line that reads 4 to 5 % high without the effect of the walls. In the smaller boxes with second-order walls it reads 1 to 3 % high.
 
-**SPARX's model reads the BPF 0.1 to 0.3 dB too lossy.**
+**SPARX's model reads the BPF about 0.3 dB too lossy.**
 For each cell size, a straight line through the two models, S21 over line loss, gives S21 at a line loss of 1.000. The table shows by how much S21 of SPARX's model (surface, 2 µm cells, 50 µm box) is below that, and five other estimates:
 
 | Estimate | 160 GHz | Mean |
@@ -259,8 +259,8 @@ For each cell size, a straight line through the two models, S21 over line loss, 
 | Dissipative loss of the BPF, reduced by a factor of 1.050 (300 µm box, first-order walls) | 0.42 dB | 0.45 dB |
 | Emulation of October, scaled from 9.2 % to 3 % | 0.17 dB | 0.18 dB |
 
-The range is a rounded one: single estimates run from 0.05 to 0.45 dB, all below the 0.5 dB threshold. The two with the line loss of the 300 µm box give 0.31 to 0.45 dB, so the error is more likely at the upper end of the range or slightly above it than at the lower end.
-It is no tighter because S21 does not follow the line loss alone. The surface model on 2 µm cells and the skin layers on 1 µm cells have the same line loss, but their S21 differs by 0.17 dB at 160 GHz and 0.27 dB on average.
+Single estimates run from 0.05 to 0.45 dB, all below the 0.5 dB threshold, and average 0.24 dB. The two with the line loss of the 300 µm box, where the walls matter least, give 0.31 to 0.45 dB. About 0.3 dB lies between that average and these two.
+The estimates spread because S21 does not follow the line loss alone. The surface model on 2 µm cells and the skin layers on 1 µm cells have the same line loss, but their S21 differs by 0.17 dB at 160 GHz and 0.27 dB on average.
 At 150.4 and 155.2 GHz the 1 µm cells even give the opposite sign, SPARX's model reads 0.14 and 0.21 dB less lossy there.
 
 **October gave 0.5 dB** because the emulation took 9.2 % out of the line loss, the excess of the 7.2 µm line with Palace 0.18. With Palace 0.20 the same line in the same box reads 1.3 % high, but S21 of the BPF is unchanged, so most of the 9.2 % belongs to the test line and its walls and not to the BPF.
@@ -268,7 +268,7 @@ At 150.4 and 155.2 GHz the 1 µm cells even give the opposite sign, SPARX's mode
 ## Decision: stay on the surface model for now
 
 The criterion set before the check was to switch to volume metal if the BPF loss moved by more than about 0.5 dB.
-The check of October put that at 0.52 dB at the best point and 0.56 dB on average, at the threshold. The runs of 2026-12-31 put it at 0.1 to 0.3 dB, below it.
+The check of October put that at 0.52 dB at the best point and 0.56 dB on average, at the threshold. The later runs put it at about 0.3 dB, below it.
 SPARX stays on the surface model because:
 
 - **The error is small and conservative.** Volume physics makes the BPF and the 50 Ohm lines less lossy. For them the committed results understate the receiver's performance, they do not overstate it. The WPD reads up to 0.02 dB the other way.
@@ -277,7 +277,7 @@ SPARX stays on the surface model because:
 - **No cheaper model is closer everywhere.** `External` on Metal5 alone brings the 7.2 µm lines to 0.96 / 1.04 / 1.06 but the 2.5 µm arms to 0.89 / 0.96 / 0.99. Refining TopMetal2 as well reads both widths low.
 - **Switching touches everything downstream.** All four EM results, the snp2le fits, the testbenches, the documentation numbers and the paper figures would change together.
 
-What the committed numbers mean until then: the BPF is 0.1 to 0.3 dB too lossy in its passband, and the WPD is right within 0.02 dB. The 6 to 14 % of the straight 50 Ohm lines belong to the test lines of October and do not carry over to the BPF.
+What the committed numbers mean until then: the BPF is about 0.3 dB too lossy in its passband, and the WPD is right within 0.02 dB. The 6 to 14 % of the straight 50 Ohm lines belong to the test lines of October and do not carry over to the BPF.
 
 ## When to revisit and switch to volume
 
@@ -337,5 +337,5 @@ GDS=$PWD/../../layout/sparx160_bpf.gds MM_FREQS_GHZ=150.4,155.2,160.0,164.8,169.
 - TopMetal2 was refined in one step (2 to 0.5 µm). The Metal5 plane under the lines stays at the mesh the TopMetal2 refinement grows into, about 6 to 8 µm, so the split between strip and ground errors is inferred, not measured.
 - The 2D reference uses a 60 µm ground strip and no coupled lines. The BPF's coupled sections and bends are covered only through the 7.2 µm line ratio.
 - The two emulations of volume physics change conductivities, which also changes the surface reactance slightly. Their spread is part of the ±0.1 dB.
-- The 0.1 to 0.3 dB of the BPF rest on the loss of one straight line, which at a `margin` of 300 µm still depends on the order of the absorbing walls by 1 %, and on two conductor models per cell size. At the same line loss, S21 still differs between the models and meshes, by 0.27 dB on average and up to 0.39 dB at one frequency.
+- The estimate of about 0.3 dB for the BPF rests on the loss of one straight line, which at a `margin` of 300 µm still depends on the order of the absorbing walls by 1 %, and on two conductor models per cell size. At the same line loss, S21 still differs between the models and meshes, by 0.27 dB on average and up to 0.39 dB at one frequency.
 - The six-port core and the BLC were not solved. The BLC's branches are 7.2 µm and 12.5 µm wide, with a larger ground share than the 2.5 µm arms, so its loss is probably pessimistic too.
