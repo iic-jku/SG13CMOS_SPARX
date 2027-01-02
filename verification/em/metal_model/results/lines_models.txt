@@ -1,5 +1,5 @@
 Palace 0.20, lines of 125 and 250 um, image 2026.12. s2 and s1: surface metal, 2 and 1 um cells. skin and skin1: solve_inside_skin.
-No suffix: margin 50 um. b150: margin 150, air_around 50 um. b300: margin 300, air_around 100 um. s2o1: first-order absorbing walls.
+No suffix: margin 50 um. b150: margin 150, air_around 50 um. b300: margin 300, air_around 100 um. s2o1: first-order absorbing walls. s2o1_b300: the same in the box of b300, 160 GHz only, run on 2027-01-02.
 w    variant        f   aP dB/mm  a2D dB/mm   aP/a2D  beta/k0   Zc ohm
 2p5  s2/125        80     0.9227     0.9516    0.970   1.9838    70.30
 2p5  s2/125       160     1.2492     1.3234    0.944   1.9701    69.67
@@ -40,6 +40,7 @@ w    variant        f   aP dB/mm  a2D dB/mm   aP/a2D  beta/k0   Zc ohm
 7p2  s2_b300/125   80     0.8875     0.8023    1.106   1.9688    51.66
 7p2  s2_b300/125  160     1.1675     1.1230    1.040   1.9571    51.28
 7p2  s2_b300/125  240     1.4118     1.3885    1.017   1.9528    51.04
+7p2  s2o1_b300/125  160     1.1789     1.1231    1.050   1.9573    51.27
 7p2  s1_b150/125   80     0.8511     0.7991    1.065   1.9609    51.86
 7p2  s1_b150/125  160     1.1059     1.1190    0.988   1.9502    51.46
 7p2  s1_b150/125  240     1.3278     1.3839    0.960   1.9463    51.21
