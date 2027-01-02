@@ -246,7 +246,7 @@ Before Palace 0.19 the second-order term of the absorbing walls had the wrong si
 With Palace 0.20 a larger box raises the loss again, and it still changes at 300 µm, so the surface model reads the 7.2 µm line 1 to 4 % high at 160 GHz.
 
 **SPARX's model reads the BPF 0.1 to 0.3 dB too lossy.**
-For each cell size, a straight line through the two models, S21 over line loss, gives S21 at a line loss of 1.000. The table shows by how much S21 of SPARX's model (surface, 2 µm cells, 50 µm box) is below that, and three other estimates:
+For each cell size, a straight line through the two models, S21 over line loss, gives S21 at a line loss of 1.000. The table shows by how much S21 of SPARX's model (surface, 2 µm cells, 50 µm box) is below that, and four other estimates:
 
 | Estimate | 160 GHz | Mean |
 |---|---:|---:|
